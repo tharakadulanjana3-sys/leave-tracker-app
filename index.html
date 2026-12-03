@@ -1367,33 +1367,63 @@
       }
 
       const summaryEl = document.getElementById("comp-summary-list");
-      summaryEl.innerHTML = list.length ? list.map(c => {
-        const left = Math.max(0, getDaysLeft(c.expiryDate));
-        const urg = getUrgencyStyle(left);
-        const badgeHtml = c.status === "AVAILABLE"
-          ? `<span class="px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold ${urg.badge}">${String(left).padStart(2, "0")}d left</span>`
-          : c.status === "USED"
-            ? `<span class="px-2 py-0.5 rounded-full bg-secondary/15 text-secondary text-[10px] font-bold">Used</span>`
-            : `<span class="px-2 py-0.5 rounded-full bg-error/15 text-error text-[10px] font-bold">Expired</span>`;
+      if (!list.length) {
+        summaryEl.innerHTML = `<p class="text-center text-[12px] text-on-surface-variant py-4">No ${state.compTab.toLowerCase()} records.</p>`;
+      } else {
+        // Group records by Month (YYYY/MM) while preserving urgency/date order inside each month
+        const monthGroups = new Map();
+        list.forEach(c => {
+          const ym = c.dutyDate.slice(0, 7); // e.g., "2026/12"
+          if (!monthGroups.has(ym)) monthGroups.set(ym, []);
+          monthGroups.get(ym).push(c);
+        });
 
-        return `
-          <div class="p-3 rounded-xl bg-surface-container-lowest/90 border border-white/5 flex items-center justify-between gap-2">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2">
-                <span class="font-mono text-[11px] font-bold text-secondary">${c.dutyDate}</span>
-                <span class="text-[10px] text-on-surface-variant">Exp: ${c.expiryDate}</span>
+        // Sort month groups newest month first (or by earliest expiry if Available)
+        const sortedGroups = Array.from(monthGroups.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+
+        summaryEl.innerHTML = sortedGroups.map(([ym, items]) => {
+          const [yrStr, moStr] = ym.split("/");
+          const monthHeading = `${MONTHS[Number(moStr) - 1]} ${yrStr}`;
+
+          const cardsHtml = items.map(c => {
+            const left = Math.max(0, getDaysLeft(c.expiryDate));
+            const urg = getUrgencyStyle(left);
+            const badgeHtml = c.status === "AVAILABLE"
+              ? `<span class="px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold ${urg.badge}">${String(left).padStart(2, "0")}d left</span>`
+              : c.status === "USED"
+                ? `<span class="px-2 py-0.5 rounded-full bg-secondary/15 text-secondary text-[10px] font-bold">Used</span>`
+                : `<span class="px-2 py-0.5 rounded-full bg-error/15 text-error text-[10px] font-bold">Expired</span>`;
+
+            return `
+              <div class="p-3 rounded-xl bg-surface-container-lowest/90 border border-white/5 flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono text-[11px] font-bold text-secondary">${c.dutyDate}</span>
+                    <span class="text-[10px] text-on-surface-variant">Exp: ${c.expiryDate}</span>
+                  </div>
+                  <p class="text-[12px] font-semibold text-on-surface truncate mt-0.5">${c.description}</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  ${badgeHtml}
+                  <button onclick="window.APP.askDelete('comp', '${c.id}')" type="button" class="w-7 h-7 rounded-lg bg-error/15 text-error flex items-center justify-center active:scale-90">
+                    <span class="material-symbols-outlined text-[15px]">close</span>
+                  </button>
+                </div>
               </div>
-              <p class="text-[12px] font-semibold text-on-surface truncate mt-0.5">${c.description}</p>
+            `;
+          }).join("");
+
+          return `
+            <div class="space-y-1.5 pt-1">
+              <div class="flex items-center justify-between px-1.5 py-1 rounded-lg bg-surface-container-high/60 border border-white/5">
+                <span class="text-[11px] font-bold text-secondary tracking-wide">${monthHeading}</span>
+                <span class="text-[10px] font-mono font-semibold text-on-surface-variant">${items.length} ${items.length === 1 ? "day" : "days"}</span>
+              </div>
+              <div class="space-y-1.5">${cardsHtml}</div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              ${badgeHtml}
-              <button onclick="window.APP.askDelete('comp', '${c.id}')" type="button" class="w-7 h-7 rounded-lg bg-error/15 text-error flex items-center justify-center active:scale-90">
-                <span class="material-symbols-outlined text-[15px]">close</span>
-              </button>
-            </div>
-          </div>
-        `;
-      }).join("") : `<p class="text-center text-[12px] text-on-surface-variant py-4">No ${state.compTab.toLowerCase()} records.</p>`;
+          `;
+        }).join("");
+      }
 
       const activeOnlyEl = document.getElementById("comp-active-only-list");
       activeOnlyEl.innerHTML = sortedAvail.length ? sortedAvail.map(c => {
