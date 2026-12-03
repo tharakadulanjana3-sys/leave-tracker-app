@@ -1435,13 +1435,13 @@
         const dateStr = `${y}/${String(m + 1).padStart(2, "0")}/${String(d).padStart(2, "0")}`;
         const dayLeaves = state.data.leaves.filter(l => l.date === dateStr);
         const isSelected = dateStr === state.calSelectedDate;
-        const dots = dayLeaves.map(l => {
+        const dots = dayLeaves.slice(0, 4).map(l => {
           const c = l.category === "annual" ? "bg-secondary" : l.category === "casual" ? "bg-tertiary" : l.category === "medical" ? "bg-error" : "bg-primary";
           return `<span class="w-1.5 h-1.5 rounded-full ${c}"></span>`;
         }).join("");
 
         html += `
-          <button onclick="window.APP.selectCalendarDay('${dateStr}')" type="button" class="h-10 rounded-xl flex flex-col items-center justify-center text-[12px] font-mono ${isSelected ? "bg-secondary text-on-secondary font-bold" : "bg-surface-container-lowest/70 text-on-surface hover:bg-surface-container-high"}">
+          <button onclick="window.APP.selectCalendarDay('${dateStr}')" type="button" class="h-10 rounded-xl flex flex-col items-center justify-center text-[12px] font-mono ${isSelected ? "bg-secondary text-on-secondary font-bold shadow-md" : "bg-surface-container-lowest/70 text-on-surface hover:bg-surface-container-high"}">
             <span>${d}</span>
             <div class="flex gap-0.5 mt-0.5 h-1.5">${dots}</div>
           </button>
@@ -1452,12 +1452,20 @@
       document.getElementById("cal-selected-date-label").textContent = state.calSelectedDate;
       const selectedEvents = state.data.leaves.filter(l => l.date === state.calSelectedDate);
       const eventsEl = document.getElementById("cal-events-list");
-      eventsEl.innerHTML = selectedEvents.length ? selectedEvents.map(ev => `
-        <div class="p-2.5 rounded-xl bg-surface-container-lowest flex items-center justify-between text-[12px]">
-          <span class="uppercase font-bold text-secondary">${ev.category} Leave</span>
-          <span class="text-on-surface-variant">1 Day Approved</span>
-        </div>
-      `).join("") : `<p class="text-[12px] text-on-surface-variant py-2 text-center">No leaves scheduled on this date.</p>`;
+      eventsEl.innerHTML = selectedEvents.length ? selectedEvents.map(ev => {
+        const textCol = ev.category === "annual" ? "text-secondary" : ev.category === "casual" ? "text-tertiary" : ev.category === "medical" ? "text-error" : "text-primary";
+        return `
+          <div class="p-2.5 rounded-xl bg-surface-container-lowest flex items-center justify-between text-[12px]">
+            <span class="uppercase font-bold ${textCol}">${ev.category} Leave</span>
+            <div class="flex items-center gap-2">
+              <span class="text-on-surface-variant">1 Day Approved</span>
+              <button onclick="window.APP.askDelete('leave', '${ev.id}')" type="button" class="w-6 h-6 rounded-md bg-error/15 text-error flex items-center justify-center active:scale-90" title="Remove leave">
+                <span class="material-symbols-outlined text-[14px]">close</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("") : `<p class="text-[12px] text-on-surface-variant py-2 text-center">No leaves scheduled on this date.</p>`;
     }
 
     function renderOT() {
@@ -1678,10 +1686,12 @@
 
     document.getElementById("cal-prev-btn").onclick = () => {
       if (state.calMonth === 0) { state.calMonth = 11; state.calYear--; } else state.calMonth--;
+      state.calSelectedDate = `${state.calYear}/${String(state.calMonth + 1).padStart(2, "0")}/01`;
       renderCalendar();
     };
     document.getElementById("cal-next-btn").onclick = () => {
       if (state.calMonth === 11) { state.calMonth = 0; state.calYear++; } else state.calMonth++;
+      state.calSelectedDate = `${state.calYear}/${String(state.calMonth + 1).padStart(2, "0")}/01`;
       renderCalendar();
     };
 
@@ -1714,19 +1724,25 @@
     };
     document.getElementById("quota-submit-btn").onclick = async () => {
       const cat = state.activeQuotaType;
-      const needed = state.quotaDraftDates.length;
+      const uniqueDrafts = [...new Set(state.quotaDraftDates)];
+      const newDates = uniqueDrafts.filter(dt => !state.data.leaves.some(l => l.date === dt));
+
+      if (newDates.length === 0) {
+        showToast("Leave already recorded for selected date(s)");
+        return;
+      }
       const available = getQuotaBalance(cat, now.getFullYear());
-      if (needed > available) {
+      if (newDates.length > available) {
         showToast(`Insufficient balance (${available} days left)`);
         return;
       }
-      state.quotaDraftDates.forEach((dt, i) => {
+      newDates.forEach((dt, i) => {
         state.data.leaves.push({ id: `lv_${Date.now()}_${i}`, category: cat, date: dt, days: 1 });
       });
       state.quotaDraftDates = [todayStr];
       await persistData();
       renderAll();
-      showToast("Leave added & synced!");
+      showToast(`${newDates.length} leave(s) added & synced!`);
     };
 
     document.getElementById("add-duty-date-btn").onclick = () => openDatePicker("add-duty", state.addDutyDate);
