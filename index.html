@@ -1,0 +1,1831 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Nocturne Precision — Employee Leave Tracker</title>
+
+  <!-- Google Fonts & Material Symbols Outlined -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "background": "#0f131c",
+            "surface": "#0f131c",
+            "surface-bright": "#353942",
+            "surface-container-lowest": "#0a0e16",
+            "surface-container-low": "#181c24",
+            "surface-container": "#1c2028",
+            "surface-container-high": "#262a33",
+            "surface-container-highest": "#31353e",
+            "on-surface": "#dfe2ee",
+            "on-surface-variant": "#c7c4d7",
+            "outline": "#908fa0",
+            "outline-variant": "#464554",
+            "primary": "#c0c1ff",
+            "on-primary": "#1000a9",
+            "primary-container": "#8083ff",
+            "on-primary-container": "#0d0096",
+            "secondary": "#7bd0ff",
+            "on-secondary": "#00354a",
+            "secondary-container": "#00a6e0",
+            "on-secondary-container": "#00374d",
+            "tertiary": "#45dfa4",
+            "on-tertiary": "#003825",
+            "tertiary-container": "#00a574",
+            "on-tertiary-container": "#003120",
+            "error": "#ffb4ab",
+            "on-error": "#690005",
+            "error-container": "#93000a"
+          },
+          fontFamily: {
+            sans: ["Inter", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"],
+            display: ["Outfit", "Inter", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #0f131c;
+      color: #dfe2ee;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .device-container {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: radial-gradient(circle at top right, rgba(123, 208, 255, 0.06), transparent 45%),
+                  radial-gradient(circle at bottom left, rgba(192, 193, 255, 0.06), transparent 45%),
+                  #0f131c;
+      position: relative;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Screen Transitions */
+    .screen-view { display: none; opacity: 0; transform: translateY(6px); }
+    .screen-view.active {
+      display: flex;
+      animation: screenFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes screenFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Glass Card Polish */
+    .glass-card {
+      background: linear-gradient(160deg, rgba(38, 42, 51, 0.72) 0%, rgba(24, 28, 36, 0.88) 100%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Bar Chart Smooth Animation */
+    .chart-bar-grow {
+      transition: height 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Bottom Nav Active State */
+    .bottom-nav-link { color: #908fa0; position: relative; }
+    .bottom-nav-link.active { color: #7bd0ff; }
+    .bottom-nav-link.active::after {
+      content: '';
+      position: absolute;
+      bottom: 4px;
+      width: 18px;
+      height: 3px;
+      border-radius: 9999px;
+      background: #7bd0ff;
+      box-shadow: 0 0 10px rgba(123, 208, 255, 0.8);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-primary selection:text-on-primary">
+
+  <div class="device-container">
+
+    <!-- ========================================== -->
+    <!-- 1. HOME DASHBOARD SCREEN                   -->
+    <!-- ========================================== -->
+    <section id="screen-home" class="screen-view active flex-col w-full relative">
+      <header class="sticky top-0 w-full z-40 bg-[#0f131c]/90 backdrop-blur-xl border-b border-white/10">
+        <div class="h-14 px-4 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-secondary/15 border border-secondary/30 flex items-center justify-center text-secondary">
+              <span class="material-symbols-outlined text-[19px]">dashboard</span>
+            </div>
+            <div>
+              <h1 class="text-[15px] font-bold text-on-surface tracking-tight leading-none">Leave Dashboard</h1>
+              <span class="text-[10px] text-on-surface-variant font-medium">Nocturne Precision</span>
+            </div>
+          </div>
+
+          <!-- Cloud Sync Status Pill -->
+          <div id="cloud-sync-badge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high border border-white/10 text-[11px] font-semibold text-on-surface-variant transition-all">
+            <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="cloud-sync-text">Connecting...</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex flex-col w-full px-4 pt-3.5 pb-36 space-y-3.5">
+        <!-- Month & Year Switcher -->
+        <div class="flex justify-center">
+          <div class="inline-flex items-center justify-between gap-2 bg-surface-container-low px-2 py-1 rounded-full border border-white/10 shadow-md w-full max-w-xs">
+            <button id="home-prev-month" type="button" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high active:scale-90 transition-all">
+              <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+            </button>
+            <button id="home-month-picker-btn" type="button" class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high text-on-surface text-[13px] font-semibold hover:brightness-110 transition-all">
+              <span class="material-symbols-outlined text-[15px] text-secondary">calendar_today</span>
+              <span id="home-month-label">December 2026</span>
+              <span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+            </button>
+            <button id="home-next-month" type="button" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high active:scale-90 transition-all">
+              <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2x2 Leave Statistics Grid -->
+        <section class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-[11px] uppercase tracking-wider text-on-surface-variant font-bold">Leave Balances</h2>
+            <span class="text-[11px] text-secondary font-medium">Tap card to manage</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <!-- Annual -->
+            <div onclick="window.APP.navigateTo('annual')" class="glass-card rounded-2xl p-3.5 flex flex-col justify-between cursor-pointer active:scale-[0.97] transition-all hover:border-secondary/40">
+              <div class="flex items-center justify-between">
+                <div class="w-9 h-9 rounded-xl bg-secondary/15 border border-secondary/25 flex items-center justify-center text-secondary">
+                  <span class="material-symbols-outlined text-[20px]">beach_access</span>
+                </div>
+                <span class="material-symbols-outlined text-on-surface-variant text-[16px]">chevron_right</span>
+              </div>
+              <div class="my-2.5">
+                <span class="text-[11px] uppercase tracking-wider text-on-surface-variant font-semibold block">Annual Leave</span>
+                <div class="flex items-baseline gap-1.5 mt-1">
+                  <span id="home-annual-left" class="font-display text-[32px] text-secondary font-extrabold tabular-nums leading-none">14</span>
+                  <span class="text-[10px] text-secondary/90 font-bold uppercase">Days Left</span>
+                </div>
+              </div>
+              <div class="bg-surface-container-lowest/70 rounded-lg px-2 py-1 flex items-center justify-between text-[11px] border border-white/5">
+                <span class="text-on-surface-variant">Quota</span>
+                <span class="font-mono font-bold text-on-surface">14 Days</span>
+              </div>
+            </div>
+
+            <!-- Casual -->
+            <div onclick="window.APP.navigateTo('casual')" class="glass-card rounded-2xl p-3.5 flex flex-col justify-between cursor-pointer active:scale-[0.97] transition-all hover:border-tertiary/40">
+              <div class="flex items-center justify-between">
+                <div class="w-9 h-9 rounded-xl bg-tertiary/15 border border-tertiary/25 flex items-center justify-center text-tertiary">
+                  <span class="material-symbols-outlined text-[20px]">deck</span>
+                </div>
+                <span class="material-symbols-outlined text-on-surface-variant text-[16px]">chevron_right</span>
+              </div>
+              <div class="my-2.5">
+                <span class="text-[11px] uppercase tracking-wider text-on-surface-variant font-semibold block">Casual Leave</span>
+                <div class="flex items-baseline gap-1.5 mt-1">
+                  <span id="home-casual-left" class="font-display text-[32px] text-tertiary font-extrabold tabular-nums leading-none">07</span>
+                  <span class="text-[10px] text-tertiary/90 font-bold uppercase">Days Left</span>
+                </div>
+              </div>
+              <div class="bg-surface-container-lowest/70 rounded-lg px-2 py-1 flex items-center justify-between text-[11px] border border-white/5">
+                <span class="text-on-surface-variant">Quota</span>
+                <span class="font-mono font-bold text-on-surface">07 Days</span>
+              </div>
+            </div>
+
+            <!-- Medical -->
+            <div onclick="window.APP.navigateTo('medical')" class="glass-card rounded-2xl p-3.5 flex flex-col justify-between cursor-pointer active:scale-[0.97] transition-all hover:border-error/40">
+              <div class="flex items-center justify-between">
+                <div class="w-9 h-9 rounded-xl bg-error/15 border border-error/25 flex items-center justify-center text-error">
+                  <span class="material-symbols-outlined text-[20px]">cardiology</span>
+                </div>
+                <span class="material-symbols-outlined text-on-surface-variant text-[16px]">chevron_right</span>
+              </div>
+              <div class="my-2.5">
+                <span class="text-[11px] uppercase tracking-wider text-on-surface-variant font-semibold block">Medical Leave</span>
+                <div class="flex items-baseline gap-1.5 mt-1">
+                  <span id="home-medical-left" class="font-display text-[32px] text-error font-extrabold tabular-nums leading-none">24</span>
+                  <span class="text-[10px] text-error/90 font-bold uppercase">Days Left</span>
+                </div>
+              </div>
+              <div class="bg-surface-container-lowest/70 rounded-lg px-2 py-1 flex items-center justify-between text-[11px] border border-white/5">
+                <span class="text-on-surface-variant">Quota</span>
+                <span class="font-mono font-bold text-on-surface">24 Days</span>
+              </div>
+            </div>
+
+            <!-- Compensatory -->
+            <div onclick="window.APP.navigateTo('comp-main')" class="glass-card rounded-2xl p-3.5 flex flex-col justify-between cursor-pointer active:scale-[0.97] transition-all hover:border-primary/40">
+              <div class="flex items-center justify-between">
+                <div class="w-9 h-9 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center text-primary">
+                  <span class="material-symbols-outlined text-[20px]">balance</span>
+                </div>
+                <span class="material-symbols-outlined text-on-surface-variant text-[16px]">chevron_right</span>
+              </div>
+              <div class="my-2.5">
+                <span class="text-[11px] uppercase tracking-wider text-on-surface-variant font-semibold block">Compensatory</span>
+                <div class="flex items-baseline gap-1.5 mt-1">
+                  <span id="home-comp-left" class="font-display text-[32px] text-primary font-extrabold tabular-nums leading-none">00</span>
+                  <span class="text-[10px] text-primary/90 font-bold uppercase">Valid Days</span>
+                </div>
+              </div>
+              <div class="bg-surface-container-lowest/70 rounded-lg px-2 py-1 flex items-center justify-between text-[11px] border border-white/5">
+                <span class="text-on-surface-variant">Pool Status</span>
+                <span class="font-mono font-bold text-tertiary">Active</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Monthly Summary Banner -->
+        <section class="glass-card rounded-2xl p-3.5 flex items-center justify-between relative overflow-hidden">
+          <div class="space-y-1">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-secondary"></span>
+              <h3 class="text-[15px] font-bold text-on-surface">Monthly Summary</h3>
+            </div>
+            <p id="home-summary-subtitle" class="text-[12px] text-on-surface-variant">Total leaves taken in Dec 2026</p>
+            <div class="inline-flex items-center gap-1 text-tertiary text-[11px] font-medium pt-0.5">
+              <span class="material-symbols-outlined text-[14px]">cloud_done</span>
+              <span>Synced with Firestore</span>
+            </div>
+          </div>
+          <div class="w-16 h-16 rounded-full bg-surface-container-lowest border border-secondary/30 flex flex-col items-center justify-center shadow-inner">
+            <span id="home-monthly-total" class="font-display text-[22px] font-extrabold text-secondary tabular-nums leading-none">00</span>
+            <span class="text-[9px] uppercase tracking-wider text-on-surface-variant font-bold mt-0.5">Days</span>
+          </div>
+        </section>
+
+        <!-- Interactive Bar Chart -->
+        <section class="glass-card rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-[14px] font-bold text-on-surface">Month Leave Breakdown</h3>
+              <p id="home-chart-subtitle" class="text-[11px] text-on-surface-variant">Category distribution</p>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-surface-container-highest text-[10px] font-semibold text-on-surface-variant">4 Categories</span>
+          </div>
+
+          <div class="relative h-32 pt-3 flex items-end justify-around border-b border-white/10 pb-1">
+            <div onclick="window.APP.navigateTo('annual')" class="flex flex-col items-center cursor-pointer group">
+              <span id="bar-val-annual" class="font-mono text-[11px] font-bold text-secondary mb-1">00</span>
+              <div id="bar-col-annual" class="w-9 bg-gradient-to-t from-secondary/60 to-secondary rounded-t-lg chart-bar-grow" style="height: 6px;"></div>
+            </div>
+            <div onclick="window.APP.navigateTo('casual')" class="flex flex-col items-center cursor-pointer group">
+              <span id="bar-val-casual" class="font-mono text-[11px] font-bold text-tertiary mb-1">00</span>
+              <div id="bar-col-casual" class="w-9 bg-gradient-to-t from-tertiary/60 to-tertiary rounded-t-lg chart-bar-grow" style="height: 6px;"></div>
+            </div>
+            <div onclick="window.APP.navigateTo('medical')" class="flex flex-col items-center cursor-pointer group">
+              <span id="bar-val-medical" class="font-mono text-[11px] font-bold text-error mb-1">00</span>
+              <div id="bar-col-medical" class="w-9 bg-gradient-to-t from-error/60 to-error rounded-t-lg chart-bar-grow" style="height: 6px;"></div>
+            </div>
+            <div onclick="window.APP.navigateTo('comp-main')" class="flex flex-col items-center cursor-pointer group">
+              <span id="bar-val-comp" class="font-mono text-[11px] font-bold text-primary mb-1">00</span>
+              <div id="bar-col-comp" class="w-9 bg-gradient-to-t from-primary/60 to-primary rounded-t-lg chart-bar-grow" style="height: 6px;"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 text-center text-[11px] font-medium text-on-surface-variant">
+            <span>Annual</span><span>Casual</span><span>Medical</span><span>Comp</span>
+          </div>
+        </section>
+      </main>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 2. QUOTA LEAVE SCREEN (ANNUAL/CASUAL/MED)  -->
+    <!-- ========================================== -->
+    <section id="screen-quota" class="screen-view flex-col w-full relative">
+      <header class="sticky top-0 w-full z-40 bg-[#0f131c]/90 backdrop-blur-xl border-b border-white/10">
+        <div class="h-14 px-4 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <button onclick="window.APP.goBack()" type="button" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface active:scale-90 transition-all">
+              <span class="material-symbols-outlined text-[19px]">arrow_back</span>
+            </button>
+            <h1 id="quota-screen-title" class="text-[16px] font-bold text-on-surface">Annual Leave</h1>
+          </div>
+          <span id="quota-year-pill" class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-[11px] font-mono font-semibold text-secondary">FY 2026</span>
+        </div>
+      </header>
+
+      <main class="flex flex-col w-full px-4 pt-3.5 pb-36 space-y-3.5">
+        <!-- 3-Card Summary Strip -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="glass-card rounded-xl p-2.5">
+            <span class="text-[10px] uppercase text-on-surface-variant font-semibold block">Remaining</span>
+            <p id="quota-remaining-val" class="font-display text-[24px] font-extrabold text-secondary tabular-nums mt-1 leading-none">14</p>
+            <span class="text-[10px] text-on-surface-variant">Days left</span>
+          </div>
+          <div class="glass-card rounded-xl p-2.5">
+            <span class="text-[10px] uppercase text-on-surface-variant font-semibold block">Expires</span>
+            <p class="font-mono text-[13px] font-bold text-on-surface mt-1.5 leading-none">Dec 31</p>
+            <span class="text-[10px] text-on-surface-variant">Year reset</span>
+          </div>
+          <div class="glass-card rounded-xl p-2.5">
+            <span class="text-[10px] uppercase text-on-surface-variant font-semibold block">Entitled</span>
+            <p id="quota-entitled-val" class="font-display text-[24px] font-extrabold text-tertiary tabular-nums mt-1 leading-none">14</p>
+            <span class="text-[10px] text-on-surface-variant">Days / yr</span>
+          </div>
+        </div>
+
+        <!-- Leave Add Form -->
+        <section class="glass-card rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[14px] font-bold text-on-surface flex items-center gap-1.5">
+              <span id="quota-accent-dot" class="w-2 h-2 rounded-full bg-secondary"></span>
+              <span>Apply Leave Dates</span>
+            </h2>
+            <button id="quota-add-row-btn" type="button" class="px-2.5 py-1 rounded-full bg-surface-container-high text-secondary text-[11px] font-semibold flex items-center gap-1 active:scale-95 transition-all">
+              <span class="material-symbols-outlined text-[14px]">add_circle</span>
+              <span>+ add more</span>
+            </button>
+          </div>
+
+          <div id="quota-rows-container" class="space-y-2">
+            <!-- Dynamic Date Rows -->
+          </div>
+
+          <button id="quota-submit-btn" type="button" class="w-full h-11 rounded-full bg-gradient-to-r from-primary-container to-secondary-container text-white font-bold text-[14px] flex items-center justify-center gap-1.5 shadow-lg active:scale-[0.98] transition-all">
+            <span>Submit Leave</span>
+            <span class="material-symbols-outlined text-[18px]">north_east</span>
+          </button>
+        </section>
+
+        <!-- Leave Summary Logs -->
+        <section class="glass-card rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[14px] font-bold text-on-surface">Leave Summary</h2>
+            <div class="flex items-center gap-1.5">
+              <select id="quota-filter-year" class="bg-surface-container-lowest border border-white/10 rounded-lg px-2 py-1 text-[11px] font-semibold text-on-surface outline-none"></select>
+              <select id="quota-filter-month" class="bg-surface-container-lowest border border-white/10 rounded-lg px-2 py-1 text-[11px] font-semibold text-on-surface outline-none"></select>
+            </div>
+          </div>
+
+          <div id="quota-logs-list" class="space-y-2">
+            <!-- Dynamic Logs -->
+          </div>
+        </section>
+      </main>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 3. COMPENSATORY LEAVE MAIN SCREEN          -->
+    <!-- ========================================== -->
+    <section id="screen-comp-main" class="screen-view flex-col w-full relative">
+      <header class="sticky top-0 w-full z-40 bg-[#0f131c]/90 backdrop-blur-xl border-b border-white/10">
+        <div class="h-14 px-4 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <button onclick="window.APP.goBack()" type="button" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface active:scale-90 transition-all">
+              <span class="material-symbols-outlined text-[19px]">arrow_back</span>
+            </button>
+            <h1 class="text-[16px] font-bold text-on-surface">Compensatory Leave</h1>
+          </div>
+          <button onclick="window.APP.navigateTo('comp-summary')" type="button" class="px-2.5 py-1 rounded-full bg-primary/15 border border-primary/30 text-primary text-[11px] font-semibold">
+            Active Pool
+          </button>
+        </div>
+      </header>
+
+      <main class="flex flex-col w-full px-4 pt-3.5 pb-36 space-y-3.5">
+        <!-- Top 2 Hero Tiles -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <!-- Remaining Valid Balance Tile -> Opens Compensatory Leave Summary -->
+          <div onclick="window.APP.navigateTo('comp-summary')" class="glass-card rounded-2xl p-3.5 flex flex-col justify-between cursor-pointer active:scale-[0.97] transition-all border border-secondary/25">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-on-surface-variant">Remaining Balance</span>
+              <span class="material-symbols-outlined text-secondary text-[18px]">scale</span>
+            </div>
+            <div class="my-2">
+              <span id="comp-remaining-days" class="font-display text-[30px] font-extrabold text-on-surface tabular-nums leading-none">00</span>
+              <span class="text-[12px] font-bold text-secondary ml-1">Days</span>
+            </div>
+            <span class="text-[10px] text-secondary font-semibold flex items-center gap-0.5">
+              View Active Summary <span class="material-symbols-outlined text-[13px]">arrow_forward</span>
+            </span>
+          </div>
+
+          <!-- Add Leave to System (+) Tile -> Opens Add Duty Screen -->
+          <button onclick="window.APP.navigateTo('comp-add-duty')" type="button" class="rounded-2xl bg-gradient-to-br from-primary-container to-secondary-container p-3.5 flex flex-col justify-between text-left shadow-lg active:scale-[0.97] transition-all">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-[14px] font-extrabold text-white leading-tight">Add Duty<br>to System</span>
+              <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-white">
+                <span class="material-symbols-outlined text-[22px]">add</span>
+              </div>
+            </div>
+            <span class="text-[11px] text-white/90 font-semibold mt-2 flex items-center gap-0.5">
+              14d / 365d Policy <span class="material-symbols-outlined text-[13px]">north_east</span>
+            </span>
+          </button>
+        </div>
+
+        <!-- Claim Compensatory Leave Form -->
+        <section class="glass-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[14px] font-bold text-on-surface">Take Compensatory Leave</h2>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-tertiary/15 text-tertiary font-semibold">Deducts Valid Credit</span>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-[11px] text-on-surface-variant font-medium">Leave Date</label>
+            <button id="comp-claim-date-btn" type="button" class="w-full h-10 px-3 rounded-xl bg-surface-container-lowest border border-white/10 flex items-center justify-between text-[13px] font-mono text-on-surface">
+              <span id="comp-claim-date-display">2026/12/03</span>
+              <span class="material-symbols-outlined text-secondary text-[17px]">calendar_today</span>
+            </button>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-[11px] text-on-surface-variant font-medium">Select Valid Duty Credit</label>
+            <select id="comp-claim-credit-select" class="w-full h-10 px-3 rounded-xl bg-surface-container-lowest border border-white/10 text-[12px] text-on-surface outline-none"></select>
+          </div>
+
+          <button id="comp-claim-submit-btn" type="button" class="w-full h-11 rounded-full bg-gradient-to-r from-primary-container to-primary text-white font-bold text-[13px] flex items-center justify-center gap-1.5 shadow-lg active:scale-[0.98] transition-all">
+            <span>Submit Leave</span>
+            <span class="material-symbols-outlined text-[17px]">north_east</span>
+          </button>
+        </section>
+
+        <!-- Leave Summary with 3 Tabs (Available | Used | Expired) + Multi-Year Stepper (< Year >) -->
+        <section class="glass-card rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[14px] font-bold text-on-surface">Leave Summary</h2>
+            <div class="inline-flex items-center gap-1 bg-surface-container-lowest border border-white/10 rounded-full px-1.5 py-0.5">
+              <button id="comp-year-prev" type="button" class="w-6 h-6 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high active:scale-90 transition-all" title="Previous Year">
+                <span class="material-symbols-outlined text-[15px]">chevron_left</span>
+              </button>
+              <button id="comp-year-label-btn" type="button" class="px-2 py-0.5 text-[11px] font-mono font-bold text-secondary hover:underline" title="Tap to toggle All Years">2026</button>
+              <button id="comp-year-next" type="button" class="w-6 h-6 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high active:scale-90 transition-all" title="Next Year">
+                <span class="material-symbols-outlined text-[15px]">chevron_right</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 3-Tab Switcher -->
+          <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-surface-container-lowest border border-white/10">
+            <button id="comp-tab-available" onclick="window.APP.setCompTab('AVAILABLE')" type="button" class="py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all bg-tertiary/20 text-tertiary">
+              Available (<span id="comp-count-available">0</span>)
+            </button>
+            <button id="comp-tab-used" onclick="window.APP.setCompTab('USED')" type="button" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold text-on-surface-variant transition-all">
+              Used (<span id="comp-count-used">0</span>)
+            </button>
+            <button id="comp-tab-expired" onclick="window.APP.setCompTab('EXPIRED')" type="button" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold text-on-surface-variant transition-all">
+              Expired (<span id="comp-count-expired">0</span>)
+            </button>
+          </div>
+
+          <div id="comp-summary-list" class="space-y-2">
+            <!-- Urgency-sorted & Year/Month grouped list -->
+          </div>
+        </section>
+      </main>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 4. COMPENSATORY ACTIVE SUMMARY SCREEN      -->
+    <!-- ========================================== -->
+    <section id="screen-comp-summary" class="screen-view flex-col w-full relative">
+      <header class="sticky top-0 w-full z-40 bg-[#0f131c]/90 backdrop-blur-xl border-b border-white/10">
+        <div class="h-14 px-4 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <button onclick="window.APP.goBack()" type="button" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface active:scale-90 transition-all">
+              <span class="material-symbols-outlined text-[19px]">arrow_back</span>
+            </button>
+            <h1 class="text-[16px] font-bold text-on-surface">Compensatory Summary</h1>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex flex-col w-full px-4 pt-3.5 pb-36 space-y-3.5">
+        <div class="flex justify-end">
+          <div class="glass-card rounded-2xl p-3.5 border border-secondary/30 min-w-[175px]">
+            <div class="flex items-center gap-2 text-secondary">
+              <span class="material-symbols-outlined text-[20px]">beach_access</span>
+              <span class="text-[11px] font-semibold leading-tight text-on-surface">Remaining<br>Compensatory</span>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span id="comp-active-hero-num" class="font-display text-[34px] font-extrabold text-white tabular-nums leading-none">00</span>
+              <span class="text-[12px] text-on-surface-variant font-semibold">days</span>
+            </div>
+          </div>
+        </div>
+
+        <section class="glass-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-white/10 pb-2">
+            <h2 class="text-[14px] font-bold text-on-surface">Active Valid Leaves (Urgency Order)</h2>
+            <span class="text-[10px] text-tertiary font-semibold">Fewest days first</span>
+          </div>
+          <div id="comp-active-only-list" class="space-y-2">
+            <!-- Active items only -->
+          </div>
+        </section>
+      </main>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 5. ADD COMPENSATORY DUTY TO SYSTEM         -->
+    <!-- ========================================== -->
+    <section id="screen-comp-add-duty" class="screen-view flex-col w-full relative">
+      <header class="sticky top-0 w-full z-40 bg-[#0f131c]/90 backdrop-blur-xl border-b border-white/10">
+        <div class="h-14 px-4 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <button onclick="window.APP.goBack()" type="button" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface active:scale-90 transition-all">
+              <span class="material-symbols-outlined text-[19px]">arrow_back</span>
+            </button>
+            <h1 class="text-[16px] font-bold text-on-surface">Add to System</h1>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex flex-col w-full px-4 pt-3.5 pb-36 space-y-3.5">
+        <section class="glass-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center gap-3 p-2.5 rounded-xl bg-surface-container-lowest border border-white/10">
+            <div class="w-10 h-10 rounded-xl bg-tertiary/15 border border-tertiary/30 flex items-center justify-center text-tertiary">
+              <span class="material-symbols-outlined text-[22px]">beach_access</span>
+            </div>
+            <div>
+              <span class="text-[10px] uppercase tracking-wider text-on-surface-variant font-semibold block">Leave Type</span>
+              <span class="text-[14px] font-bold text-on-surface">Compensatory Duty Credit</span>
+            </div>
+          </div>
+
+          <!-- From Date -->
+          <div class="space-y-1">
+            <label class="text-[11px] text-on-surface-variant font-semibold">From Date (Duty Performed)</label>
+            <button id="add-duty-date-btn" type="button" class="w-full h-11 px-3 rounded-xl bg-surface-container-lowest border border-white/10 flex items-center justify-between text-[13px] text-on-surface">
+              <span class="flex items-center gap-2 text-on-surface-variant">
+                <span class="material-symbols-outlined text-primary text-[18px]">calendar_today</span>
+                <span>Select Date</span>
+              </span>
+              <span id="add-duty-date-display" class="font-mono font-bold text-on-surface">2026/12/03</span>
+            </button>
+          </div>
+
+          <!-- Description -->
+          <div class="space-y-1">
+            <label class="text-[11px] text-on-surface-variant font-semibold">Detail Description</label>
+            <input id="add-duty-desc-input" type="text" placeholder="e.g., Extra weekend work / Holiday duty" class="w-full h-11 px-3 rounded-xl bg-surface-container-lowest border border-white/10 text-[13px] text-on-surface outline-none focus:border-primary">
+          </div>
+
+          <!-- Validity Rule: Strictly 14 Days or 365 Days (Year-end Dec 31 Cap) -->
+          <div class="space-y-1">
+            <label class="text-[11px] text-on-surface-variant font-semibold">Validity Rule (14 Days / 365 Days)</label>
+            <select id="add-duty-validity-select" class="w-full h-11 px-3 rounded-xl bg-surface-container-lowest border border-white/10 text-[13px] font-semibold text-on-surface outline-none focus:border-secondary">
+              <option value="14">14 Days Valid (From Duty Date)</option>
+              <option value="365">365 Days Valid (Expires Dec 31 of Duty Year)</option>
+            </select>
+          </div>
+
+          <!-- Calculated Expiry Date -->
+          <div class="p-3 rounded-xl bg-surface-container-lowest/80 border border-secondary/25 flex items-center justify-between">
+            <div>
+              <span class="text-[10px] uppercase text-on-surface-variant font-semibold block">Valid Until (Expiry Date)</span>
+              <span id="add-duty-expiry-display" class="font-mono text-[14px] font-bold text-secondary">2026/12/17</span>
+            </div>
+            <span id="add-duty-days-badge" class="px-2.5 py-1 rounded-full bg-tertiary/15 text-tertiary font-mono text-[11px] font-bold">14 Days Left</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button id="add-duty-clear-btn" type="button" class="h-11 rounded-full bg-error-container/25 border border-error/30 text-error font-bold text-[13px] flex items-center justify-center gap-1 active:scale-95 transition-all">
+              <span>Remove</span>
+              <span class="material-symbols-outlined text-[16px]">close</span>
+            </button>
+            <button id="add-duty-submit-btn" type="button" class="h-11 rounded-full bg-gradient-to-r from-primary-container to-secondary-container text-white font-bold text-[13px] flex items-center justify-center gap-1 shadow-lg active:scale-95 transition-all">
+              <span>Submit</span>
+              <span class="material-symbols-outlined text-[17px]">arrow_forward</span>
+            </button>
+          </div>
+        </section>
+      </main>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 6. CALENDAR SCHEDULE SCREEN                -->
+    <!-- ========================================== -->
+    <section id="screen-calendar" class="screen-view flex-col w-full relative">
+      <header class="sticky top-0 w-full z-40 bg-[#0f131c]/90 backdrop-blur-xl border-b border-white/10">
+        <div class="h-14 px-4 flex items-center justify-between">
+          <h1 class="text-[16px] font-bold text-on-surface">Calendar Schedule</h1>
+          <div class="flex items-center gap-1">
+            <button id="cal-prev-btn" type="button" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface">
+              <span class="material-symbols-outlined text-[17px]">chevron_left</span>
+            </button>
+            <span id="cal-month-title" class="text-[13px] font-bold text-secondary px-2">December 2026</span>
+            <button id="cal-next-btn" type="button" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface">
+              <span class="material-symbols-outlined text-[17px]">chevron_right</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex flex-col w-full px-4 pt-3.5 pb-36 space-y-3.5">
+        <div class="glass-card rounded-2xl p-3.5 space-y-2">
+          <div class="grid grid-cols-7 text-center text-[10px] font-bold text-on-surface-variant uppercase pb-1">
+            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+          </div>
+          <div id="cal-days-grid" class="grid grid-cols-7 gap-1 text-center"></div>
+          <div class="flex items-center justify-around pt-2 border-t border-white/10 text-[10px] text-on-surface-variant">
+            <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-secondary inline-block"></i>Annual</span>
+            <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-tertiary inline-block"></i>Casual</span>
+            <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-error inline-block"></i>Medical</span>
+            <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-primary inline-block"></i>Comp</span>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
+            <span class="text-[13px] font-bold text-on-surface">Selected Day Events</span>
+            <span id="cal-selected-date-label" class="font-mono text-[11px] text-secondary font-bold">2026/12/03</span>
+          </div>
+          <div id="cal-events-list" class="space-y-1.5"></div>
+        </div>
+      </main>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 7. OVERTIME (OT) TRACKER SCREEN            -->
+    <!-- ========================================== -->
+    <section id="screen-ot" class="screen-view flex-col w-full relative">
+      <header class="sticky top-0 w-full z-40 bg-[#0f131c]/90 backdrop-blur-xl border-b border-white/10">
+        <div class="h-14 px-4 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-secondary/15 border border-secondary/30 flex items-center justify-center text-secondary">
+              <span class="material-symbols-outlined text-[19px]">more_time</span>
+            </div>
+            <h1 class="text-[16px] font-bold text-on-surface">Overtime Tracker</h1>
+          </div>
+          <button onclick="window.APP.navigateTo('ot-add')" type="button" class="px-3 py-1.5 rounded-full bg-gradient-to-r from-secondary-container to-primary-container text-white text-[11px] font-bold flex items-center gap-1 shadow-md active:scale-95 transition-all">
+            <span class="material-symbols-outlined text-[15px]">add</span>
+            <span>Log OT</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex flex-col w-full px-4 pt-3.5 pb-36 space-y-3.5">
+        <!-- Month & Year Switcher Pill -->
+        <div class="flex justify-center">
+          <div class="inline-flex items-center justify-between gap-2 bg-surface-container-low px-2 py-1 rounded-full border border-white/10 shadow-md w-full max-w-xs">
+            <button id="ot-prev-month" type="button" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high active:scale-90 transition-all">
+              <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+            </button>
+            <button id="ot-month-picker-btn" type="button" class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high text-on-surface text-[13px] font-semibold">
+              <span class="material-symbols-outlined text-[15px] text-secondary">calendar_month</span>
+              <span id="ot-month-label">December 2026</span>
+              <span class="material-symbols-outlined text-[16px] text-on-surface-variant">expand_more</span>
+            </button>
+            <button id="ot-next-month" type="button" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high active:scale-90 transition-all">
+              <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Clean Monthly OT Hero Card (Without Billing Unit / Year Total strip) -->
+        <div class="glass-card rounded-2xl p-4 border border-secondary/25 relative overflow-hidden">
+          <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-secondary/15 blur-2xl pointer-events-none"></div>
+          <div class="flex items-center justify-between">
+            <div>
+              <span id="ot-hero-subtitle" class="text-[11px] uppercase tracking-wider text-secondary font-bold block">December 2026 Overtime</span>
+              <div class="flex items-baseline gap-2 mt-1.5">
+                <span id="ot-monthly-hours" class="font-display text-[38px] font-extrabold text-white tabular-nums leading-none">00</span>
+                <span class="text-[14px] font-bold text-secondary">Payable Hours</span>
+              </div>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-surface-container-lowest/80 border border-white/10 text-right">
+              <span id="ot-shift-count" class="font-mono text-[16px] font-bold text-tertiary block leading-none">0</span>
+              <span class="text-[10px] text-on-surface-variant font-medium">Shifts</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- OT Shifts History List -->
+        <section class="glass-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[14px] font-bold text-on-surface">Monthly OT Shifts</h2>
+            <span class="text-[10px] text-on-surface-variant font-medium">Full-Hour Billing</span>
+          </div>
+          <div id="ot-logs-list" class="space-y-2">
+            <!-- Dynamic OT Cards -->
+          </div>
+        </section>
+      </main>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 8. LOG OVERTIME (OT ADD) SCREEN            -->
+    <!-- ========================================== -->
+    <section id="screen-ot-add" class="screen-view flex-col w-full relative">
+      <header class="sticky top-0 w-full z-40 bg-[#0f131c]/90 backdrop-blur-xl border-b border-white/10">
+        <div class="h-14 px-4 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <button onclick="window.APP.navigateTo('ot')" type="button" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface active:scale-90 transition-all">
+              <span class="material-symbols-outlined text-[19px]">arrow_back</span>
+            </button>
+            <h1 class="text-[16px] font-bold text-on-surface">Log Overtime Work</h1>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex flex-col w-full px-4 pt-3.5 pb-36 space-y-3.5">
+        <section class="glass-card rounded-2xl p-4 space-y-3.5">
+          <!-- Duty Date -->
+          <div class="space-y-1">
+            <label class="text-[11px] text-on-surface-variant font-semibold">Duty Date</label>
+            <button id="ot-add-date-btn" type="button" class="w-full h-11 px-3 rounded-xl bg-surface-container-lowest border border-white/10 flex items-center justify-between text-[13px] text-on-surface">
+              <span class="flex items-center gap-2 text-on-surface-variant">
+                <span class="material-symbols-outlined text-primary text-[18px]">calendar_today</span>
+                <span>Date</span>
+              </span>
+              <span id="ot-add-date-display" class="font-mono font-bold text-on-surface">2026/12/03</span>
+            </button>
+          </div>
+
+          <!-- Description -->
+          <div class="space-y-1">
+            <label class="text-[11px] text-on-surface-variant font-semibold">Detail Description</label>
+            <input id="ot-add-desc-input" type="text" placeholder="e.g., Server deployment & maintenance" class="w-full h-11 px-3 rounded-xl bg-surface-container-lowest border border-white/10 text-[13px] text-on-surface outline-none focus:border-secondary">
+          </div>
+
+          <!-- 24-Hour Time Selection (HH:MM Entry, Full-Hour Payable Calculation) -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] text-on-surface-variant font-semibold">Duty Time (24-Hour Format)</span>
+              <span class="font-mono text-[10px] text-secondary bg-secondary/15 px-2 py-0.5 rounded-full font-bold">HH:MM Entry</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="ot-from-time-btn" type="button" class="p-3 rounded-xl bg-surface-container-lowest border border-white/10 hover:border-secondary/40 text-left transition-all active:scale-95">
+                <span class="text-[10px] uppercase text-on-surface-variant font-bold block">From Time</span>
+                <span id="ot-from-time-display" class="font-mono text-[22px] font-bold text-secondary block mt-1">17:00</span>
+                <span class="text-[10px] text-on-surface-variant">Tap to scroll H:M</span>
+              </button>
+
+              <button id="ot-to-time-btn" type="button" class="p-3 rounded-xl bg-surface-container-lowest border border-white/10 hover:border-tertiary/40 text-left transition-all active:scale-95">
+                <span class="text-[10px] uppercase text-on-surface-variant font-bold block">To Time</span>
+                <span id="ot-to-time-display" class="font-mono text-[22px] font-bold text-tertiary block mt-1">21:00</span>
+                <span class="text-[10px] text-on-surface-variant">Tap to scroll H:M</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Payable Full Hours Preview -->
+          <div class="p-3 rounded-xl bg-surface-container-lowest border border-secondary/25 flex items-center justify-between">
+            <div>
+              <span class="text-[11px] text-on-surface-variant font-medium block">Payable OT Duration</span>
+              <span id="ot-raw-elapsed-text" class="font-mono text-[10px] text-on-surface-variant">Logged 4h 00m</span>
+            </div>
+            <span id="ot-payable-hours-preview" class="font-display text-[20px] font-extrabold text-secondary">04 hrs</span>
+          </div>
+
+          <button id="ot-submit-btn" type="button" class="w-full h-11 rounded-full bg-gradient-to-r from-secondary-container to-primary-container text-white font-bold text-[14px] flex items-center justify-center gap-1.5 shadow-lg active:scale-[0.98] transition-all">
+            <span class="material-symbols-outlined text-[18px]">cloud_upload</span>
+            <span>Save Overtime Shift</span>
+          </button>
+        </section>
+      </main>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- FLOATING BOTTOM NAVIGATION BAR             -->
+    <!-- ========================================== -->
+    <div class="fixed bottom-0 inset-x-0 z-40 pointer-events-none px-4 pb-3">
+      <nav class="pointer-events-auto mx-auto max-w-[380px] h-14 rounded-full bg-[#181c24]/90 backdrop-blur-xl border border-white/15 shadow-[0_10px_30px_rgba(0,0,0,0.85)] flex items-center justify-around px-2">
+        <button data-nav="home" onclick="window.APP.navigateTo('home')" type="button" class="bottom-nav-link active flex flex-col items-center justify-center w-16 h-11 transition-colors">
+          <span class="material-symbols-outlined text-[21px]">dashboard</span>
+          <span class="text-[10px] font-semibold mt-0.5">Home</span>
+        </button>
+        <button data-nav="comp-main" onclick="window.APP.navigateTo('comp-main')" type="button" class="bottom-nav-link flex flex-col items-center justify-center w-16 h-11 transition-colors">
+          <span class="material-symbols-outlined text-[21px]">beach_access</span>
+          <span class="text-[10px] font-semibold mt-0.5">Comp-Off</span>
+        </button>
+        <button data-nav="calendar" onclick="window.APP.navigateTo('calendar')" type="button" class="bottom-nav-link flex flex-col items-center justify-center w-16 h-11 transition-colors">
+          <span class="material-symbols-outlined text-[21px]">calendar_month</span>
+          <span class="text-[10px] font-semibold mt-0.5">Calendar</span>
+        </button>
+        <button data-nav="ot" onclick="window.APP.navigateTo('ot')" type="button" class="bottom-nav-link flex flex-col items-center justify-center w-16 h-11 transition-colors">
+          <span class="material-symbols-outlined text-[21px]">more_time</span>
+          <span class="text-[10px] font-semibold mt-0.5">OT</span>
+        </button>
+      </nav>
+    </div>
+
+  </div>
+
+  <!-- ========================================== -->
+  <!-- UNIVERSAL MODALS (DATE, 24H TIME, DELETE)  -->
+  <!-- ========================================== -->
+
+  <!-- 1. Calendar Date Picker Modal -->
+  <div id="modal-date-picker" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="w-full max-w-[330px] rounded-[24px] bg-[#161D2C] border border-white/10 overflow-hidden shadow-2xl">
+      <div class="bg-gradient-to-br from-[#0F766E] to-[#14B8A6] p-4 text-white">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] uppercase tracking-widest font-bold text-white/80">Select Date</span>
+          <button onclick="window.APP.closeDatePicker()" type="button" class="w-7 h-7 rounded-full bg-black/20 flex items-center justify-center">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+          </button>
+        </div>
+        <div id="dp-selected-banner" class="font-display text-[22px] font-bold mt-1.5">2026/12/03</div>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <button id="dp-prev-month" type="button" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface">
+            <span class="material-symbols-outlined text-[17px]">chevron_left</span>
+          </button>
+          <span id="dp-month-title" class="text-[14px] font-bold text-on-surface">December 2026</span>
+          <button id="dp-next-month" type="button" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface">
+            <span class="material-symbols-outlined text-[17px]">chevron_right</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-7 text-center text-[10px] font-bold text-on-surface-variant">
+          <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+        </div>
+        <div id="dp-days-grid" class="grid grid-cols-7 gap-1 text-center"></div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
+          <button onclick="window.APP.closeDatePicker()" type="button" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold text-on-surface-variant">CANCEL</button>
+          <button id="dp-confirm-btn" type="button" class="px-4 py-1.5 rounded-full bg-tertiary text-on-tertiary text-[11px] font-bold">CONFIRM</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 24-Hour Drum-Roller Time Picker Modal (H: 00-24, M: 00-59) -->
+  <div id="modal-time-picker" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="w-full max-w-[320px] rounded-[24px] bg-[#161D2C] border border-white/10 overflow-hidden shadow-2xl">
+      <div class="bg-gradient-to-br from-[#1E3A8A] to-[#3B82F6] p-4 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[10px] uppercase tracking-widest font-bold text-white/80 block">24-Hour Format</span>
+          <span id="tp-header-title" class="text-[15px] font-bold">Select Time</span>
+        </div>
+        <button onclick="window.APP.closeTimePicker()" type="button" class="w-7 h-7 rounded-full bg-black/20 flex items-center justify-center">
+          <span class="material-symbols-outlined text-[16px]">close</span>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-3">
+        <div class="grid grid-cols-2 text-center text-[12px] font-extrabold tracking-widest">
+          <span class="text-secondary">H (00–24)</span>
+          <span class="text-tertiary">M (00–59)</span>
+        </div>
+
+        <div class="relative h-[200px] rounded-2xl bg-surface-container-lowest border border-white/10 overflow-hidden">
+          <div class="pointer-events-none absolute top-[80px] inset-x-2 h-[40px] rounded-xl bg-secondary/15 border-y border-secondary/40 z-20"></div>
+          <div class="grid grid-cols-2 h-full">
+            <div id="wheel-hours" class="h-full overflow-y-scroll no-scrollbar text-center py-[80px]" style="scroll-snap-type: y mandatory;"></div>
+            <div id="wheel-mins" class="h-full overflow-y-scroll no-scrollbar text-center py-[80px]" style="scroll-snap-type: y mandatory;"></div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button onclick="window.APP.closeTimePicker()" type="button" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold text-on-surface-variant">CANCEL</button>
+          <button id="tp-apply-btn" type="button" class="px-5 py-1.5 rounded-full bg-secondary text-on-secondary text-[11px] font-bold">APPLY</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Delete Confirmation Modal -->
+  <div id="modal-delete" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-[320px] rounded-2xl bg-surface-container-high border border-white/15 p-5 text-center space-y-3 shadow-2xl">
+      <div class="w-12 h-12 rounded-full bg-error/20 text-error mx-auto flex items-center justify-center">
+        <span class="material-symbols-outlined text-[26px]">warning</span>
+      </div>
+      <h3 class="text-[17px] font-bold text-on-surface">Are you sure?</h3>
+      <p id="delete-modal-msg" class="text-[12px] text-on-surface-variant">Do you want to delete this record? Balances will be restored automatically.</p>
+      <div class="grid grid-cols-2 gap-2 pt-2">
+        <button onclick="window.APP.closeDeleteModal()" type="button" class="py-2 rounded-full bg-surface-container-highest text-on-surface text-[12px] font-semibold">No, Cancel</button>
+        <button id="delete-confirm-btn" type="button" class="py-2 rounded-full bg-error text-on-error text-[12px] font-bold">Yes, Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Month & Year Quick Jump Modal -->
+  <div id="modal-month-jump" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-[320px] rounded-2xl bg-surface-container-high border border-white/15 p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-[15px] font-bold text-on-surface">Select Year & Month</h3>
+        <button onclick="window.APP.closeMonthJump()" type="button" class="w-7 h-7 rounded-full bg-surface-container flex items-center justify-center">
+          <span class="material-symbols-outlined text-[16px]">close</span>
+        </button>
+      </div>
+      <select id="mj-year-select" class="w-full h-10 px-3 rounded-xl bg-surface-container-lowest border border-white/10 text-[13px] font-bold text-secondary outline-none"></select>
+      <div id="mj-months-grid" class="grid grid-cols-3 gap-1.5"></div>
+    </div>
+  </div>
+
+  <!-- Toast Feedback -->
+  <div id="app-toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-surface-bright border border-white/15 text-[12px] font-semibold text-on-surface shadow-2xl flex items-center gap-1.5 opacity-0 pointer-events-none transition-opacity duration-200">
+    <span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span>
+    <span id="app-toast-text">Saved</span>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- FIREBASE & APPLICATION LOGIC               -->
+  <!-- ========================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Your Firebase Project Configuration (leave-tracker-app-3e68d)
+    const firebaseConfig = {
+      apiKey: "AIzaSyDLhWuoR8Fa_zboDxrarrsJeqVuIXe65bM",
+      authDomain: "leave-tracker-app-3e68d.firebaseapp.com",
+      projectId: "leave-tracker-app-3e68d",
+      storageBucket: "leave-tracker-app-3e68d.firebasestorage.app",
+      messagingSenderId: "299339291260",
+      appId: "1:299339291260:web:a677628407f14c76ce07f9",
+      measurementId: "G-JC4RB338ZT"
+    };
+
+    const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const QUOTAS = { annual: 14, casual: 7, medical: 24 };
+    const STORAGE_KEY = "nocturne_leave_tracker_v3";
+
+    // Dynamic Real-Time Date Initialization (Always loads current Year & Month)
+    const now = new Date();
+    const todayStr = formatDate(now);
+
+    const state = {
+      currentScreen: "home",
+      historyStack: ["home"],
+      activeQuotaType: "annual",
+      homeYear: now.getFullYear(),
+      homeMonth: now.getMonth(),
+      otYear: now.getFullYear(),
+      otMonth: now.getMonth(),
+      calYear: now.getFullYear(),
+      calMonth: now.getMonth(),
+      calSelectedDate: todayStr,
+      compTab: "AVAILABLE",
+      compYearFilter: String(now.getFullYear()),
+      quotaDraftDates: [todayStr],
+      claimDate: todayStr,
+      addDutyDate: todayStr,
+      otAddDate: todayStr,
+      otFromHour: 17,
+      otFromMin: 0,
+      otToHour: 21,
+      otToMin: 0,
+      data: {
+        leaves: [],      // { id, category, date, days }
+        compCredits: [], // { id, dutyDate, description, validityDays, expiryDate, status }
+        otLogs: []       // { id, date, description, fromTime, toTime, hours }
+      }
+    };
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let isCloudConnected = false;
+
+    function formatDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}/${m}/${day}`;
+    }
+
+    function parseDate(str) {
+      const [y, m, d] = str.split("/").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    // Rule 05: 14 days OR 365 days (Capped at Dec 31 of duty year)
+    function computeExpiryDate(dutyDateStr, validityDays) {
+      const d = parseDate(dutyDateStr);
+      if (Number(validityDays) === 365) {
+        return `${d.getFullYear()}/12/31`;
+      }
+      const exp = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 14);
+      return formatDate(exp);
+    }
+
+    function getDaysLeft(expiryDateStr) {
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const exp = parseDate(expiryDateStr);
+      const diff = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+      return diff;
+    }
+
+    function refreshCompStatuses() {
+      state.data.compCredits.forEach(c => {
+        if (c.status !== "USED") {
+          const left = getDaysLeft(c.expiryDate);
+          c.status = left < 0 ? "EXPIRED" : "AVAILABLE";
+        }
+      });
+    }
+
+    // Local & Cloud Sync Engine
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.data.leaves = parsed.leaves || [];
+          state.data.compCredits = parsed.compCredits || [];
+          state.data.otLogs = parsed.otLogs || [];
+        }
+      } catch (e) {}
+      refreshCompStatuses();
+    }
+
+    async function persistData() {
+      refreshCompStatuses();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+      } catch (e) {}
+
+      if (db && currentUser) {
+        try {
+          const userDocRef = doc(db, "artifacts", "leave-tracker-app-3e68d", "users", currentUser.uid, "tracker_state", "main");
+          await setDoc(userDocRef, {
+            leaves: state.data.leaves,
+            compCredits: state.data.compCredits,
+            otLogs: state.data.otLogs,
+            updatedAt: new Date().toISOString()
+          });
+        } catch (err) {
+          console.error("Firestore sync error:", err);
+        }
+      }
+    }
+
+    function updateSyncUI(status) {
+      const dot = document.getElementById("cloud-sync-dot");
+      const text = document.getElementById("cloud-sync-text");
+      if (status === "cloud") {
+        dot.className = "w-2 h-2 rounded-full bg-tertiary shadow-[0_0_8px_#45dfa4]";
+        text.textContent = "Cloud";
+        text.className = "text-tertiary font-bold";
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        text.textContent = "Local";
+        text.className = "text-amber-300 font-semibold";
+      }
+    }
+
+    async function initFirebase() {
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        await signInAnonymously(auth);
+        onAuthStateChanged(auth, (user) => {
+          if (user) {
+            currentUser = user;
+            const userDocRef = doc(db, "artifacts", "leave-tracker-app-3e68d", "users", user.uid, "tracker_state", "main");
+            onSnapshot(userDocRef, (snap) => {
+              isCloudConnected = true;
+              updateSyncUI("cloud");
+              if (snap.exists()) {
+                const cloudData = snap.data();
+                state.data.leaves = cloudData.leaves || [];
+                state.data.compCredits = cloudData.compCredits || [];
+                state.data.otLogs = cloudData.otLogs || [];
+                refreshCompStatuses();
+                renderAll();
+              } else {
+                persistData();
+              }
+            }, () => {
+              updateSyncUI("local");
+            });
+          }
+        });
+      } catch (e) {
+        updateSyncUI("local");
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("app-toast");
+      document.getElementById("app-toast-text").textContent = msg;
+      el.classList.remove("opacity-0");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add("opacity-0"), 2400);
+    }
+
+    // Navigation
+    function navigateTo(target) {
+      if (["annual", "casual", "medical"].includes(target)) {
+        state.activeQuotaType = target;
+        state.quotaDraftDates = [todayStr];
+        target = "quota";
+      }
+      document.querySelectorAll(".screen-view").forEach(s => s.classList.remove("active"));
+      const targetEl = document.getElementById(`screen-${target}`);
+      if (targetEl) targetEl.classList.add("active");
+
+      state.currentScreen = target;
+      if (state.historyStack[state.historyStack.length - 1] !== target) {
+        state.historyStack.push(target);
+      }
+
+      document.querySelectorAll(".bottom-nav-link").forEach(btn => {
+        const navKey = btn.getAttribute("data-nav");
+        const isMatch = navKey === target || (navKey === "comp-main" && target.startsWith("comp-")) || (navKey === "ot" && target.startsWith("ot"));
+        btn.classList.toggle("active", isMatch);
+      });
+
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goBack() {
+      if (state.historyStack.length > 1) {
+        state.historyStack.pop();
+        const prev = state.historyStack[state.historyStack.length - 1];
+        navigateTo(prev);
+      } else {
+        navigateTo("home");
+      }
+    }
+
+    // ==========================================
+    // RENDERERS
+    // ==========================================
+    function getQuotaBalance(category, year) {
+      const used = state.data.leaves
+        .filter(l => l.category === category && l.date.startsWith(String(year)))
+        .reduce((sum, l) => sum + (l.days || 1), 0);
+      return Math.max(0, QUOTAS[category] - used);
+    }
+
+    function getValidCompCount() {
+      refreshCompStatuses();
+      return state.data.compCredits.filter(c => c.status === "AVAILABLE").length;
+    }
+
+    function renderHome() {
+      const y = state.homeYear;
+      const m = state.homeMonth;
+      const ymPrefix = `${y}/${String(m + 1).padStart(2, "0")}`;
+
+      document.getElementById("home-month-label").textContent = `${MONTHS[m]} ${y}`;
+      document.getElementById("home-annual-left").textContent = String(getQuotaBalance("annual", y)).padStart(2, "0");
+      document.getElementById("home-casual-left").textContent = String(getQuotaBalance("casual", y)).padStart(2, "0");
+      document.getElementById("home-medical-left").textContent = String(getQuotaBalance("medical", y)).padStart(2, "0");
+      document.getElementById("home-comp-left").textContent = String(getValidCompCount()).padStart(2, "0");
+
+      const monthLeaves = state.data.leaves.filter(l => l.date.startsWith(ymPrefix));
+      const countByCat = { annual: 0, casual: 0, medical: 0, comp: 0 };
+      monthLeaves.forEach(l => {
+        if (countByCat[l.category] !== undefined) countByCat[l.category] += (l.days || 1);
+      });
+
+      const totalMonth = countByCat.annual + countByCat.casual + countByCat.medical + countByCat.comp;
+      document.getElementById("home-monthly-total").textContent = String(totalMonth).padStart(2, "0");
+      document.getElementById("home-summary-subtitle").textContent = `Recorded days taken in ${SHORT_MONTHS[m]} ${y}`;
+      document.getElementById("home-chart-subtitle").textContent = `${MONTHS[m]} ${y} usage breakdown`;
+
+      const maxVal = Math.max(8, countByCat.annual, countByCat.casual, countByCat.medical, countByCat.comp);
+      ["annual", "casual", "medical", "comp"].forEach(cat => {
+        const val = countByCat[cat];
+        document.getElementById(`bar-val-${cat}`).textContent = String(val).padStart(2, "0");
+        const px = val === 0 ? 6 : Math.min(92, Math.round((val / maxVal) * 92));
+        document.getElementById(`bar-col-${cat}`).style.height = `${px}px`;
+      });
+    }
+
+    function renderQuotaScreen() {
+      const cat = state.activeQuotaType;
+      const titles = { annual: "Annual Leave", casual: "Casual Leave", medical: "Medical Leave" };
+      const colors = { annual: "text-secondary", casual: "text-tertiary", medical: "text-error" };
+      const curYear = now.getFullYear();
+
+      document.getElementById("quota-screen-title").textContent = titles[cat];
+      document.getElementById("quota-year-pill").textContent = `FY ${curYear}`;
+      const remEl = document.getElementById("quota-remaining-val");
+      remEl.textContent = String(getQuotaBalance(cat, curYear)).padStart(2, "0");
+      remEl.className = `font-display text-[24px] font-extrabold tabular-nums mt-1 leading-none ${colors[cat]}`;
+      document.getElementById("quota-entitled-val").textContent = String(QUOTAS[cat]).padStart(2, "0");
+
+      // Render Draft Date Inputs
+      const rowsEl = document.getElementById("quota-rows-container");
+      rowsEl.innerHTML = state.quotaDraftDates.map((dt, idx) => `
+        <div class="flex items-center gap-2">
+          <button onclick="window.APP.openDatePicker('quota-${idx}', '${dt}')" type="button" class="flex-1 h-10 px-3 rounded-xl bg-surface-container-lowest border border-white/10 flex items-center justify-between text-[13px] font-mono text-on-surface">
+            <span>${dt}</span>
+            <span class="material-symbols-outlined text-[17px] text-secondary">calendar_today</span>
+          </button>
+          ${state.quotaDraftDates.length > 1 ? `
+            <button onclick="window.APP.removeQuotaRow(${idx})" type="button" class="w-9 h-10 rounded-xl bg-error/15 text-error flex items-center justify-center active:scale-90">
+              <span class="material-symbols-outlined text-[17px]">close</span>
+            </button>
+          ` : ""}
+        </div>
+      `).join("");
+
+      // Populate Year & Month filters defaulting to current year/month
+      const yearSel = document.getElementById("quota-filter-year");
+      const monthSel = document.getElementById("quota-filter-month");
+      if (!yearSel.options.length) {
+        yearSel.innerHTML = `<option value="ALL">All Years</option>` + [curYear - 1, curYear, curYear + 1].map(y => `<option value="${y}" ${y === curYear ? "selected" : ""}>${y}</option>`).join("");
+        monthSel.innerHTML = `<option value="ALL">All Months</option>` + SHORT_MONTHS.map((m, i) => `<option value="${String(i + 1).padStart(2, "0")}" ${i === now.getMonth() ? "selected" : ""}>${m}</option>`).join("");
+        yearSel.onchange = renderQuotaScreen;
+        monthSel.onchange = renderQuotaScreen;
+      }
+
+      const fy = yearSel.value;
+      const fm = monthSel.value;
+      const filtered = state.data.leaves
+        .filter(l => l.category === cat)
+        .filter(l => fy === "ALL" || l.date.startsWith(fy))
+        .filter(l => fm === "ALL" || l.date.slice(5, 7) === fm)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const logsEl = document.getElementById("quota-logs-list");
+      if (!filtered.length) {
+        logsEl.innerHTML = `<p class="text-center text-[12px] text-on-surface-variant py-4">No leave records found for selected filter.</p>`;
+        return;
+      }
+
+      logsEl.innerHTML = filtered.map(item => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-surface-container-lowest/90 border border-white/5">
+          <div class="flex items-center gap-2.5">
+            <span class="font-mono text-[12px] font-bold text-on-surface">${item.date}</span>
+            <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-[10px] font-semibold text-on-surface-variant">1 Day</span>
+          </div>
+          <button onclick="window.APP.askDelete('leave', '${item.id}')" type="button" class="w-7 h-7 rounded-lg bg-error/15 text-error flex items-center justify-center active:scale-90">
+            <span class="material-symbols-outlined text-[15px]">close</span>
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function getUrgencyStyle(daysLeft) {
+      if (daysLeft <= 1) return { badge: "bg-error/20 text-error border-error/40 animate-pulse", bar: "bg-error" };
+      if (daysLeft <= 3) return { badge: "bg-orange-500/20 text-orange-300 border-orange-400/40", bar: "bg-orange-400" };
+      if (daysLeft <= 7) return { badge: "bg-lime-500/20 text-lime-300 border-lime-400/40", bar: "bg-lime-400" };
+      return { badge: "bg-tertiary/20 text-tertiary border-tertiary/40", bar: "bg-tertiary" };
+    }
+
+    function renderCompScreens() {
+      refreshCompStatuses();
+      const avail = state.data.compCredits.filter(c => c.status === "AVAILABLE");
+      const used = state.data.compCredits.filter(c => c.status === "USED");
+      const expired = state.data.compCredits.filter(c => c.status === "EXPIRED");
+
+      document.getElementById("comp-remaining-days").textContent = String(avail.length).padStart(2, "0");
+      document.getElementById("comp-active-hero-num").textContent = String(avail.length).padStart(2, "0");
+      document.getElementById("comp-count-available").textContent = avail.length;
+      document.getElementById("comp-count-used").textContent = used.length;
+      document.getElementById("comp-count-expired").textContent = expired.length;
+      document.getElementById("comp-claim-date-display").textContent = state.claimDate;
+
+      // Sort available credits by fewest remaining days first (Urgency-first sorting)
+      const sortedAvail = [...avail].sort((a, b) => getDaysLeft(a.expiryDate) - getDaysLeft(b.expiryDate));
+
+      const creditSel = document.getElementById("comp-claim-credit-select");
+      creditSel.innerHTML = sortedAvail.length
+        ? sortedAvail.map(c => `<option value="${c.id}">${c.dutyDate} — ${c.description} (${getDaysLeft(c.expiryDate)}d left)</option>`).join("")
+        : `<option value="">No valid duty credits available</option>`;
+
+      // Update < Year > Stepper Label
+      const yearLabelEl = document.getElementById("comp-year-label-btn");
+      if (yearLabelEl) {
+        yearLabelEl.textContent = state.compYearFilter === "ALL" ? "All Years" : state.compYearFilter;
+      }
+
+      // Update Tab button visual states
+      ["AVAILABLE", "USED", "EXPIRED"].forEach(tab => {
+        const btn = document.getElementById(`comp-tab-${tab.toLowerCase()}`);
+        if (state.compTab === tab) {
+          const activeClass = tab === "AVAILABLE" ? "bg-tertiary/20 text-tertiary" : tab === "USED" ? "bg-secondary/20 text-secondary" : "bg-error/20 text-error";
+          btn.className = `py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all ${activeClass}`;
+        } else {
+          btn.className = "py-1.5 px-2 rounded-lg text-[11px] font-semibold text-on-surface-variant transition-all";
+        }
+      });
+
+      let list = state.data.compCredits.filter(c => c.status === state.compTab);
+      if (state.compYearFilter !== "ALL") {
+        list = list.filter(c => c.dutyDate.startsWith(state.compYearFilter));
+      }
+
+      if (state.compTab === "AVAILABLE") {
+        list.sort((a, b) => getDaysLeft(a.expiryDate) - getDaysLeft(b.expiryDate));
+      } else {
+        list.sort((a, b) => b.dutyDate.localeCompare(a.dutyDate));
+      }
+
+      const summaryEl = document.getElementById("comp-summary-list");
+      summaryEl.innerHTML = list.length ? list.map(c => {
+        const left = Math.max(0, getDaysLeft(c.expiryDate));
+        const urg = getUrgencyStyle(left);
+        const badgeHtml = c.status === "AVAILABLE"
+          ? `<span class="px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold ${urg.badge}">${String(left).padStart(2, "0")}d left</span>`
+          : c.status === "USED"
+            ? `<span class="px-2 py-0.5 rounded-full bg-secondary/15 text-secondary text-[10px] font-bold">Used</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-error/15 text-error text-[10px] font-bold">Expired</span>`;
+
+        return `
+          <div class="p-3 rounded-xl bg-surface-container-lowest/90 border border-white/5 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-[11px] font-bold text-secondary">${c.dutyDate}</span>
+                <span class="text-[10px] text-on-surface-variant">Exp: ${c.expiryDate}</span>
+              </div>
+              <p class="text-[12px] font-semibold text-on-surface truncate mt-0.5">${c.description}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${badgeHtml}
+              <button onclick="window.APP.askDelete('comp', '${c.id}')" type="button" class="w-7 h-7 rounded-lg bg-error/15 text-error flex items-center justify-center active:scale-90">
+                <span class="material-symbols-outlined text-[15px]">close</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("") : `<p class="text-center text-[12px] text-on-surface-variant py-4">No ${state.compTab.toLowerCase()} records.</p>`;
+
+      // Active-only Summary Screen
+      const activeOnlyEl = document.getElementById("comp-active-only-list");
+      activeOnlyEl.innerHTML = sortedAvail.length ? sortedAvail.map(c => {
+        const left = Math.max(0, getDaysLeft(c.expiryDate));
+        const urg = getUrgencyStyle(left);
+        return `
+          <div class="p-3 rounded-xl bg-surface-container-lowest border border-white/5 flex items-center justify-between">
+            <div>
+              <span class="font-mono text-[12px] font-bold text-secondary">${c.dutyDate}</span>
+              <p class="text-[12px] text-on-surface font-medium">${c.description}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full border font-mono text-[11px] font-bold ${urg.badge}">${String(left).padStart(2, "0")} Days</span>
+          </div>
+        `;
+      }).join("") : `<p class="text-center text-[12px] text-on-surface-variant py-4">No active compensatory leaves.</p>`;
+
+      // Add Duty Screen Live Preview
+      document.getElementById("add-duty-date-display").textContent = state.addDutyDate;
+      const valDays = document.getElementById("add-duty-validity-select").value;
+      const expDate = computeExpiryDate(state.addDutyDate, valDays);
+      const remDays = Math.max(0, getDaysLeft(expDate));
+      document.getElementById("add-duty-expiry-display").textContent = expDate;
+      document.getElementById("add-duty-days-badge").textContent = `${remDays} Days Left`;
+    }
+
+    function renderCalendar() {
+      const y = state.calYear;
+      const m = state.calMonth;
+      document.getElementById("cal-month-title").textContent = `${MONTHS[m]} ${y}`;
+
+      const firstDay = new Date(y, m, 1).getDay();
+      const offset = firstDay === 0 ? 6 : firstDay - 1;
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+      const grid = document.getElementById("cal-days-grid");
+      let html = "";
+      for (let i = 0; i < offset; i++) html += `<div></div>`;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${y}/${String(m + 1).padStart(2, "0")}/${String(d).padStart(2, "0")}`;
+        const dayLeaves = state.data.leaves.filter(l => l.date === dateStr);
+        const isSelected = dateStr === state.calSelectedDate;
+        const dots = dayLeaves.map(l => {
+          const c = l.category === "annual" ? "bg-secondary" : l.category === "casual" ? "bg-tertiary" : l.category === "medical" ? "bg-error" : "bg-primary";
+          return `<span class="w-1.5 h-1.5 rounded-full ${c}"></span>`;
+        }).join("");
+
+        html += `
+          <button onclick="window.APP.selectCalendarDay('${dateStr}')" type="button" class="h-10 rounded-xl flex flex-col items-center justify-center text-[12px] font-mono ${isSelected ? "bg-secondary text-on-secondary font-bold" : "bg-surface-container-lowest/70 text-on-surface hover:bg-surface-container-high"}">
+            <span>${d}</span>
+            <div class="flex gap-0.5 mt-0.5 h-1.5">${dots}</div>
+          </button>
+        `;
+      }
+      grid.innerHTML = html;
+
+      document.getElementById("cal-selected-date-label").textContent = state.calSelectedDate;
+      const selectedEvents = state.data.leaves.filter(l => l.date === state.calSelectedDate);
+      const eventsEl = document.getElementById("cal-events-list");
+      eventsEl.innerHTML = selectedEvents.length ? selectedEvents.map(ev => `
+        <div class="p-2.5 rounded-xl bg-surface-container-lowest flex items-center justify-between text-[12px]">
+          <span class="uppercase font-bold text-secondary">${ev.category} Leave</span>
+          <span class="text-on-surface-variant">1 Day Approved</span>
+        </div>
+      `).join("") : `<p class="text-[12px] text-on-surface-variant py-2 text-center">No leaves scheduled on this date.</p>`;
+    }
+
+    function renderOT() {
+      const y = state.otYear;
+      const m = state.otMonth;
+      const ymPrefix = `${y}/${String(m + 1).padStart(2, "0")}`;
+
+      document.getElementById("ot-month-label").textContent = `${MONTHS[m]} ${y}`;
+      document.getElementById("ot-hero-subtitle").textContent = `${MONTHS[m]} ${y} Overtime`;
+
+      const monthLogs = state.data.otLogs
+        .filter(o => o.date.startsWith(ymPrefix))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const totalHours = monthLogs.reduce((sum, o) => sum + Number(o.hours || 0), 0);
+      document.getElementById("ot-monthly-hours").textContent = String(totalHours).padStart(2, "0");
+      document.getElementById("ot-shift-count").textContent = monthLogs.length;
+
+      const listEl = document.getElementById("ot-logs-list");
+      listEl.innerHTML = monthLogs.length ? monthLogs.map(o => `
+        <div class="p-3 rounded-xl bg-surface-container-lowest/90 border border-white/5 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-[11px] font-bold text-secondary">${o.date}</span>
+              <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant">${o.fromTime} → ${o.toTime}</span>
+            </div>
+            <p class="text-[12px] font-semibold text-on-surface truncate mt-1">${o.description}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="px-2.5 py-1 rounded-full bg-secondary/15 text-secondary font-mono text-[11px] font-bold">${String(o.hours).padStart(2, "0")} hrs</span>
+            <button onclick="window.APP.askDelete('ot', '${o.id}')" type="button" class="w-7 h-7 rounded-lg bg-error/15 text-error flex items-center justify-center active:scale-90">
+              <span class="material-symbols-outlined text-[15px]">close</span>
+            </button>
+          </div>
+        </div>
+      `).join("") : `<p class="text-center text-[12px] text-on-surface-variant py-4">No overtime shifts logged for ${MONTHS[m]} ${y}.</p>`;
+
+      // Update OT Add Form Preview
+      document.getElementById("ot-add-date-display").textContent = state.otAddDate;
+      const fromStr = `${String(state.otFromHour).padStart(2, "0")}:${String(state.otFromMin).padStart(2, "0")}`;
+      const toStr = `${String(state.otToHour).padStart(2, "0")}:${String(state.otToMin).padStart(2, "0")}`;
+      document.getElementById("ot-from-time-display").textContent = fromStr;
+      document.getElementById("ot-to-time-display").textContent = toStr;
+
+      const diffMins = (state.otToHour * 60 + state.otToMin) - (state.otFromHour * 60 + state.otFromMin);
+      const validMins = Math.max(0, diffMins);
+      const fullHours = Math.floor(validMins / 60);
+      const remMins = validMins % 60;
+      document.getElementById("ot-raw-elapsed-text").textContent = `Logged ${fullHours}h ${String(remMins).padStart(2, "0")}m`;
+      document.getElementById("ot-payable-hours-preview").textContent = `${String(fullHours).padStart(2, "0")} hrs`;
+    }
+
+    function renderAll() {
+      renderHome();
+      renderQuotaScreen();
+      renderCompScreens();
+      renderCalendar();
+      renderOT();
+    }
+
+    // ==========================================
+    // MODALS (DATE PICKER, 24H DRUM WHEEL, DELETE)
+    // ==========================================
+    let dpContext = null;
+    let dpYear = now.getFullYear();
+    let dpMonth = now.getMonth();
+    let dpTempDate = todayStr;
+
+    function openDatePicker(ctx, currentStr) {
+      dpContext = ctx;
+      dpTempDate = currentStr || todayStr;
+      const d = parseDate(dpTempDate);
+      dpYear = d.getFullYear();
+      dpMonth = d.getMonth();
+      renderDatePickerGrid();
+      const modal = document.getElementById("modal-date-picker");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeDatePicker() {
+      const modal = document.getElementById("modal-date-picker");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function renderDatePickerGrid() {
+      document.getElementById("dp-selected-banner").textContent = dpTempDate;
+      document.getElementById("dp-month-title").textContent = `${MONTHS[dpMonth]} ${dpYear}`;
+      const firstDay = new Date(dpYear, dpMonth, 1).getDay();
+      const offset = firstDay === 0 ? 6 : firstDay - 1;
+      const daysInMonth = new Date(dpYear, dpMonth + 1, 0).getDate();
+
+      let html = "";
+      for (let i = 0; i < offset; i++) html += `<div></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const s = `${dpYear}/${String(dpMonth + 1).padStart(2, "0")}/${String(d).padStart(2, "0")}`;
+        const active = s === dpTempDate;
+        html += `<button onclick="window.APP.pickDpDay('${s}')" type="button" class="w-8 h-8 rounded-full font-mono text-[12px] ${active ? "bg-tertiary text-on-tertiary font-bold" : "text-on-surface hover:bg-surface-container-high"}">${d}</button>`;
+      }
+      document.getElementById("dp-days-grid").innerHTML = html;
+    }
+
+    // 24-Hour Drum Roller Setup
+    let tpTarget = "from";
+    function initDrumWheels() {
+      const hEl = document.getElementById("wheel-hours");
+      const mEl = document.getElementById("wheel-mins");
+      let hHtml = "";
+      for (let h = 0; h <= 24; h++) {
+        hHtml += `<div onclick="window.APP.selectWheelVal('h', ${h})" class="h-[40px] flex items-center justify-center font-mono text-[20px] font-bold text-on-surface cursor-pointer" style="scroll-snap-align: center;">${String(h).padStart(2, "0")}</div>`;
+      }
+      let mHtml = "";
+      for (let m = 0; m <= 59; m++) {
+        mHtml += `<div onclick="window.APP.selectWheelVal('m', ${m})" class="h-[40px] flex items-center justify-center font-mono text-[20px] font-bold text-on-surface cursor-pointer" style="scroll-snap-align: center;">${String(m).padStart(2, "0")}</div>`;
+      }
+      hEl.innerHTML = hHtml;
+      mEl.innerHTML = mHtml;
+    }
+
+    function openTimePicker(target) {
+      tpTarget = target;
+      document.getElementById("tp-header-title").textContent = target === "from" ? "Select From Time" : "Select To Time";
+      const modal = document.getElementById("modal-time-picker");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+
+      const hVal = target === "from" ? state.otFromHour : state.otToHour;
+      const mVal = target === "from" ? state.otFromMin : state.otToMin;
+      document.getElementById("wheel-hours").scrollTop = hVal * 40;
+      document.getElementById("wheel-mins").scrollTop = mVal * 40;
+    }
+
+    function closeTimePicker() {
+      const modal = document.getElementById("modal-time-picker");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    // Delete Modal
+    let pendingDelete = null;
+    function askDelete(type, id) {
+      pendingDelete = { type, id };
+      const modal = document.getElementById("modal-delete");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+    function closeDeleteModal() {
+      const modal = document.getElementById("modal-delete");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    // Month Jump Modal
+    let mjTarget = "home";
+    function openMonthJump(target) {
+      mjTarget = target;
+      const curY = target === "home" ? state.homeYear : state.otYear;
+      const curM = target === "home" ? state.homeMonth : state.otMonth;
+      const ySel = document.getElementById("mj-year-select");
+      ySel.innerHTML = [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map(y => `<option value="${y}" ${y === curY ? "selected" : ""}>${y}</option>`).join("");
+      document.getElementById("mj-months-grid").innerHTML = SHORT_MONTHS.map((m, idx) => `
+        <button onclick="window.APP.applyMonthJump(${idx})" type="button" class="py-2 rounded-xl text-[12px] font-bold ${idx === curM ? "bg-secondary text-on-secondary" : "bg-surface-container-lowest text-on-surface"}">${m}</button>
+      `).join("");
+      const modal = document.getElementById("modal-month-jump");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+    function closeMonthJump() {
+      const modal = document.getElementById("modal-month-jump");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    // Expose Public Actions
+    window.APP = {
+      navigateTo,
+      goBack,
+      openDatePicker,
+      closeDatePicker,
+      pickDpDay: (s) => { dpTempDate = s; renderDatePickerGrid(); },
+      removeQuotaRow: (idx) => { state.quotaDraftDates.splice(idx, 1); renderQuotaScreen(); },
+      setCompTab: (tab) => { state.compTab = tab; renderCompScreens(); },
+      selectCalendarDay: (d) => { state.calSelectedDate = d; renderCalendar(); },
+      openTimePicker,
+      closeTimePicker,
+      selectWheelVal: (axis, val) => {
+        document.getElementById(axis === "h" ? "wheel-hours" : "wheel-mins").scrollTo({ top: val * 40, behavior: "smooth" });
+      },
+      askDelete,
+      closeDeleteModal,
+      closeMonthJump,
+      applyMonthJump: (mIdx) => {
+        const yVal = Number(document.getElementById("mj-year-select").value);
+        if (mjTarget === "home") { state.homeYear = yVal; state.homeMonth = mIdx; }
+        else { state.otYear = yVal; state.otMonth = mIdx; }
+        closeMonthJump();
+        renderAll();
+      }
+    };
+
+    // Event Listeners
+    document.getElementById("home-prev-month").onclick = () => {
+      if (state.homeMonth === 0) { state.homeMonth = 11; state.homeYear--; } else state.homeMonth--;
+      renderHome();
+    };
+    document.getElementById("home-next-month").onclick = () => {
+      if (state.homeMonth === 11) { state.homeMonth = 0; state.homeYear++; } else state.homeMonth++;
+      renderHome();
+    };
+    document.getElementById("home-month-picker-btn").onclick = () => openMonthJump("home");
+
+    document.getElementById("ot-prev-month").onclick = () => {
+      if (state.otMonth === 0) { state.otMonth = 11; state.otYear--; } else state.otMonth--;
+      renderOT();
+    };
+    document.getElementById("ot-next-month").onclick = () => {
+      if (state.otMonth === 11) { state.otMonth = 0; state.otYear++; } else state.otMonth++;
+      renderOT();
+    };
+    document.getElementById("ot-month-picker-btn").onclick = () => openMonthJump("ot");
+
+    document.getElementById("cal-prev-btn").onclick = () => {
+      if (state.calMonth === 0) { state.calMonth = 11; state.calYear--; } else state.calMonth--;
+      renderCalendar();
+    };
+    document.getElementById("cal-next-btn").onclick = () => {
+      if (state.calMonth === 11) { state.calMonth = 0; state.calYear++; } else state.calMonth++;
+      renderCalendar();
+    };
+
+    document.getElementById("dp-prev-month").onclick = () => {
+      if (dpMonth === 0) { dpMonth = 11; dpYear--; } else dpMonth--;
+      renderDatePickerGrid();
+    };
+    document.getElementById("dp-next-month").onclick = () => {
+      if (dpMonth === 11) { dpMonth = 0; dpYear++; } else dpMonth++;
+      renderDatePickerGrid();
+    };
+    document.getElementById("dp-confirm-btn").onclick = () => {
+      if (dpContext && dpContext.startsWith("quota-")) {
+        const idx = Number(dpContext.split("-")[1]);
+        state.quotaDraftDates[idx] = dpTempDate;
+      } else if (dpContext === "comp-claim") {
+        state.claimDate = dpTempDate;
+      } else if (dpContext === "add-duty") {
+        state.addDutyDate = dpTempDate;
+      } else if (dpContext === "ot-add") {
+        state.otAddDate = dpTempDate;
+      }
+      closeDatePicker();
+      renderAll();
+    };
+
+    // Quota Leave Submit
+    document.getElementById("quota-add-row-btn").onclick = () => {
+      state.quotaDraftDates.push(todayStr);
+      renderQuotaScreen();
+    };
+    document.getElementById("quota-submit-btn").onclick = async () => {
+      const cat = state.activeQuotaType;
+      const needed = state.quotaDraftDates.length;
+      const available = getQuotaBalance(cat, now.getFullYear());
+      if (needed > available) {
+        showToast(`Insufficient balance (${available} days left)`);
+        return;
+      }
+      state.quotaDraftDates.forEach((dt, i) => {
+        state.data.leaves.push({ id: `lv_${Date.now()}_${i}`, category: cat, date: dt, days: 1 });
+      });
+      state.quotaDraftDates = [todayStr];
+      await persistData();
+      renderAll();
+      showToast("Leave added & synced!");
+    };
+
+    // Comp Duty Add & Claim
+    document.getElementById("add-duty-date-btn").onclick = () => openDatePicker("add-duty", state.addDutyDate);
+    document.getElementById("add-duty-validity-select").onchange = renderCompScreens;
+    document.getElementById("add-duty-clear-btn").onclick = () => {
+      document.getElementById("add-duty-desc-input").value = "";
+      state.addDutyDate = todayStr;
+      renderCompScreens();
+    };
+    document.getElementById("add-duty-submit-btn").onclick = async () => {
+      const desc = document.getElementById("add-duty-desc-input").value.trim() || "Extra weekend duty";
+      const valDays = Number(document.getElementById("add-duty-validity-select").value);
+      const exp = computeExpiryDate(state.addDutyDate, valDays);
+      state.data.compCredits.push({
+        id: `cc_${Date.now()}`,
+        dutyDate: state.addDutyDate,
+        description: desc,
+        validityDays: valDays,
+        expiryDate: exp,
+        status: "AVAILABLE"
+      });
+      document.getElementById("add-duty-desc-input").value = "";
+      await persistData();
+      navigateTo("comp-main");
+      showToast("Compensatory duty added!");
+    };
+
+    document.getElementById("comp-claim-date-btn").onclick = () => openDatePicker("comp-claim", state.claimDate);
+    document.getElementById("comp-year-prev").onclick = () => {
+      const base = state.compYearFilter === "ALL" ? now.getFullYear() : Number(state.compYearFilter);
+      state.compYearFilter = String(base - 1);
+      renderCompScreens();
+    };
+    document.getElementById("comp-year-next").onclick = () => {
+      const base = state.compYearFilter === "ALL" ? now.getFullYear() : Number(state.compYearFilter);
+      state.compYearFilter = String(base + 1);
+      renderCompScreens();
+    };
+    document.getElementById("comp-year-label-btn").onclick = () => {
+      state.compYearFilter = state.compYearFilter === "ALL" ? String(now.getFullYear()) : "ALL";
+      renderCompScreens();
+    };
+    document.getElementById("comp-claim-submit-btn").onclick = async () => {
+      const creditId = document.getElementById("comp-claim-credit-select").value;
+      if (!creditId) {
+        showToast("No valid duty credit selected");
+        return;
+      }
+      const credit = state.data.compCredits.find(c => c.id === creditId);
+      if (credit) credit.status = "USED";
+      state.data.leaves.push({ id: `lv_${Date.now()}`, category: "comp", date: state.claimDate, days: 1, creditId });
+      await persistData();
+      renderAll();
+      showToast("Compensatory leave claimed!");
+    };
+
+    // OT Add & Time Picker
+    document.getElementById("ot-add-date-btn").onclick = () => openDatePicker("ot-add", state.otAddDate);
+    document.getElementById("ot-from-time-btn").onclick = () => openTimePicker("from");
+    document.getElementById("ot-to-time-btn").onclick = () => openTimePicker("to");
+    document.getElementById("tp-apply-btn").onclick = () => {
+      const h = Math.min(24, Math.max(0, Math.round(document.getElementById("wheel-hours").scrollTop / 40)));
+      const m = Math.min(59, Math.max(0, Math.round(document.getElementById("wheel-mins").scrollTop / 40)));
+      if (tpTarget === "from") { state.otFromHour = h; state.otFromMin = m; }
+      else { state.otToHour = h; state.otToMin = m; }
+      closeTimePicker();
+      renderOT();
+    };
+
+    document.getElementById("ot-submit-btn").onclick = async () => {
+      const diffMins = (state.otToHour * 60 + state.otToMin) - (state.otFromHour * 60 + state.otFromMin);
+      if (diffMins < 60) {
+        showToast("Minimum 1 full OT hour required");
+        return;
+      }
+      const fullHours = Math.floor(diffMins / 60);
+      const desc = document.getElementById("ot-add-desc-input").value.trim() || "Overtime Duty";
+      const fromTime = `${String(state.otFromHour).padStart(2, "0")}:${String(state.otFromMin).padStart(2, "0")}`;
+      const toTime = `${String(state.otToHour).padStart(2, "0")}:${String(state.otToMin).padStart(2, "0")}`;
+
+      state.data.otLogs.push({
+        id: `ot_${Date.now()}`,
+        date: state.otAddDate,
+        description: desc,
+        fromTime,
+        toTime,
+        hours: fullHours
+      });
+      document.getElementById("ot-add-desc-input").value = "";
+      await persistData();
+      navigateTo("ot");
+      showToast(`${fullHours} OT hrs saved!`);
+    };
+
+    // Delete Confirm
+    document.getElementById("delete-confirm-btn").onclick = async () => {
+      if (!pendingDelete) return;
+      const { type, id } = pendingDelete;
+      if (type === "leave") {
+        const target = state.data.leaves.find(l => l.id === id);
+        if (target && target.creditId) {
+          const cr = state.data.compCredits.find(c => c.id === target.creditId);
+          if (cr) cr.status = "AVAILABLE";
+        }
+        state.data.leaves = state.data.leaves.filter(l => l.id !== id);
+      } else if (type === "comp") {
+        state.data.compCredits = state.data.compCredits.filter(c => c.id !== id);
+      } else if (type === "ot") {
+        state.data.otLogs = state.data.otLogs.filter(o => o.id !== id);
+      }
+      closeDeleteModal();
+      await persistData();
+      renderAll();
+      showToast("Record deleted & balance restored");
+    };
+
+    // Boot Application
+    loadLocal();
+    initDrumWheels();
+    renderAll();
+    initFirebase();
+  </script>
+</body>
+</html>
