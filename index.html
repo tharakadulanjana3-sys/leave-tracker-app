@@ -14,6 +14,25 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
+    // Safe placeholder so clicks before module initialization never throw ReferenceError/TypeError
+    window.APP = window.APP || {
+      navigateTo: function() {},
+      goBack: function() {},
+      openDatePicker: function() {},
+      closeDatePicker: function() {},
+      pickDpDay: function() {},
+      removeQuotaRow: function() {},
+      setCompTab: function() {},
+      selectCalendarDay: function() {},
+      openTimePicker: function() {},
+      closeTimePicker: function() {},
+      selectWheelVal: function() {},
+      askDelete: function() {},
+      closeDeleteModal: function() {},
+      closeMonthJump: function() {},
+      applyMonthJump: function() {}
+    };
+
     tailwind.config = {
       darkMode: "class",
       theme: {
@@ -947,7 +966,7 @@
   <!-- ========================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // Your Firebase Project Configuration (leave-tracker-app-3e68d)
@@ -1000,8 +1019,9 @@
 
     let db = null;
     let auth = null;
-    let currentUser = null;
     let isCloudConnected = false;
+    // Shared Cross-Device Document Path so Phone & Laptop sync the exact same data in real time
+    const SHARED_DOC_PATH = ["leave_tracker_workspaces", "tharaka_personal_v1"];
 
     function formatDate(d) {
       const y = d.getFullYear();
@@ -1061,10 +1081,10 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
       } catch (e) {}
 
-      if (db && currentUser) {
+      if (db) {
         try {
-          const userDocRef = doc(db, "artifacts", "leave-tracker-app-3e68d", "users", currentUser.uid, "tracker_state", "main");
-          await setDoc(userDocRef, {
+          const sharedDocRef = doc(db, SHARED_DOC_PATH[0], SHARED_DOC_PATH[1]);
+          await setDoc(sharedDocRef, {
             leaves: state.data.leaves,
             compCredits: state.data.compCredits,
             otLogs: state.data.otLogs,
@@ -1072,6 +1092,7 @@
           });
         } catch (err) {
           console.error("Firestore sync error:", err);
+          showToast("Cloud sync blocked — check Firestore Rules");
         }
       }
     }
@@ -1096,28 +1117,26 @@
         auth = getAuth(app);
         db = getFirestore(app);
 
-        await signInAnonymously(auth);
-        onAuthStateChanged(auth, (user) => {
-          if (user) {
-            currentUser = user;
-            const userDocRef = doc(db, "artifacts", "leave-tracker-app-3e68d", "users", user.uid, "tracker_state", "main");
-            onSnapshot(userDocRef, (snap) => {
-              isCloudConnected = true;
-              updateSyncUI("cloud");
-              if (snap.exists()) {
-                const cloudData = snap.data();
-                state.data.leaves = cloudData.leaves || [];
-                state.data.compCredits = cloudData.compCredits || [];
-                state.data.otLogs = cloudData.otLogs || [];
-                refreshCompStatuses();
-                renderAll();
-              } else {
-                persistData();
-              }
-            }, () => {
-              updateSyncUI("local");
-            });
+        signInAnonymously(auth).catch(() => {});
+
+        const sharedDocRef = doc(db, SHARED_DOC_PATH[0], SHARED_DOC_PATH[1]);
+        onSnapshot(sharedDocRef, (snap) => {
+          isCloudConnected = true;
+          updateSyncUI("cloud");
+          if (snap.exists()) {
+            const cloudData = snap.data();
+            state.data.leaves = cloudData.leaves || [];
+            state.data.compCredits = cloudData.compCredits || [];
+            state.data.otLogs = cloudData.otLogs || [];
+            refreshCompStatuses();
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); } catch (e) {}
+            renderAll();
+          } else {
+            persistData();
           }
+        }, (err) => {
+          console.error("Snapshot listener error:", err);
+          updateSyncUI("local");
         });
       } catch (e) {
         updateSyncUI("local");
@@ -1178,9 +1197,25 @@
       return Math.max(0, QUOTAS[category] - used);
     }
 
-    function getValidCompCount() {
+    function getValidCompCount(forYear, forMonth) {
       refreshCompStatuses();
-      return state.data.compCredits.filter(c => c.status === "AVAILABLE").length;
+      if (forYear === undefined) {
+        return state.data.compCredits.filter(c => c.status === "AVAILABLE").length;
+      }
+      // Check validity relative to the selected Dashboard Year/Month
+      const isCurrentMonth = (forYear === now.getFullYear() && forMonth === now.getMonth());
+      const refDate = isCurrentMonth
+        ? new Date(now.getFullYear(), now.getMonth(), now.getDate())
+        : new Date(forYear, forMonth, 1);
+
+      return state.data.compCredits.filter(c => {
+        if (c.status === "USED") return false;
+        const dutyDate = parseDate(c.dutyDate);
+        const expDate = parseDate(c.expiryDate);
+        const monthEnd = new Date(forYear, forMonth + 1, 0);
+        // Must be earned on or before selected month end, and not expired by refDate
+        return dutyDate <= monthEnd && expDate >= refDate;
+      }).length;
     }
 
     function renderHome() {
@@ -1192,7 +1227,7 @@
       document.getElementById("home-annual-left").textContent = String(getQuotaBalance("annual", y)).padStart(2, "0");
       document.getElementById("home-casual-left").textContent = String(getQuotaBalance("casual", y)).padStart(2, "0");
       document.getElementById("home-medical-left").textContent = String(getQuotaBalance("medical", y)).padStart(2, "0");
-      document.getElementById("home-comp-left").textContent = String(getValidCompCount()).padStart(2, "0");
+      document.getElementById("home-comp-left").textContent = String(getValidCompCount(y, m)).padStart(2, "0");
 
       const monthLeaves = state.data.leaves.filter(l => l.date.startsWith(ymPrefix));
       const countByCat = { annual: 0, casual: 0, medical: 0, comp: 0 };
@@ -1227,7 +1262,6 @@
       remEl.className = `font-display text-[24px] font-extrabold tabular-nums mt-1 leading-none ${colors[cat]}`;
       document.getElementById("quota-entitled-val").textContent = String(QUOTAS[cat]).padStart(2, "0");
 
-      // Render Draft Date Inputs
       const rowsEl = document.getElementById("quota-rows-container");
       rowsEl.innerHTML = state.quotaDraftDates.map((dt, idx) => `
         <div class="flex items-center gap-2">
@@ -1243,7 +1277,6 @@
         </div>
       `).join("");
 
-      // Populate Year & Month filters defaulting to current year/month
       const yearSel = document.getElementById("quota-filter-year");
       const monthSel = document.getElementById("quota-filter-month");
       if (!yearSel.options.length) {
@@ -1300,7 +1333,6 @@
       document.getElementById("comp-count-expired").textContent = expired.length;
       document.getElementById("comp-claim-date-display").textContent = state.claimDate;
 
-      // Sort available credits by fewest remaining days first (Urgency-first sorting)
       const sortedAvail = [...avail].sort((a, b) => getDaysLeft(a.expiryDate) - getDaysLeft(b.expiryDate));
 
       const creditSel = document.getElementById("comp-claim-credit-select");
@@ -1308,13 +1340,11 @@
         ? sortedAvail.map(c => `<option value="${c.id}">${c.dutyDate} — ${c.description} (${getDaysLeft(c.expiryDate)}d left)</option>`).join("")
         : `<option value="">No valid duty credits available</option>`;
 
-      // Update < Year > Stepper Label
       const yearLabelEl = document.getElementById("comp-year-label-btn");
       if (yearLabelEl) {
         yearLabelEl.textContent = state.compYearFilter === "ALL" ? "All Years" : state.compYearFilter;
       }
 
-      // Update Tab button visual states
       ["AVAILABLE", "USED", "EXPIRED"].forEach(tab => {
         const btn = document.getElementById(`comp-tab-${tab.toLowerCase()}`);
         if (state.compTab === tab) {
@@ -1365,7 +1395,6 @@
         `;
       }).join("") : `<p class="text-center text-[12px] text-on-surface-variant py-4">No ${state.compTab.toLowerCase()} records.</p>`;
 
-      // Active-only Summary Screen
       const activeOnlyEl = document.getElementById("comp-active-only-list");
       activeOnlyEl.innerHTML = sortedAvail.length ? sortedAvail.map(c => {
         const left = Math.max(0, getDaysLeft(c.expiryDate));
@@ -1381,7 +1410,6 @@
         `;
       }).join("") : `<p class="text-center text-[12px] text-on-surface-variant py-4">No active compensatory leaves.</p>`;
 
-      // Add Duty Screen Live Preview
       document.getElementById("add-duty-date-display").textContent = state.addDutyDate;
       const valDays = document.getElementById("add-duty-validity-select").value;
       const expDate = computeExpiryDate(state.addDutyDate, valDays);
@@ -1467,7 +1495,6 @@
         </div>
       `).join("") : `<p class="text-center text-[12px] text-on-surface-variant py-4">No overtime shifts logged for ${MONTHS[m]} ${y}.</p>`;
 
-      // Update OT Add Form Preview
       document.getElementById("ot-add-date-display").textContent = state.otAddDate;
       const fromStr = `${String(state.otFromHour).padStart(2, "0")}:${String(state.otFromMin).padStart(2, "0")}`;
       const toStr = `${String(state.otToHour).padStart(2, "0")}:${String(state.otToMin).padStart(2, "0")}`;
@@ -1533,7 +1560,6 @@
       document.getElementById("dp-days-grid").innerHTML = html;
     }
 
-    // 24-Hour Drum Roller Setup
     let tpTarget = "from";
     function initDrumWheels() {
       const hEl = document.getElementById("wheel-hours");
@@ -1569,7 +1595,6 @@
       modal.classList.remove("flex");
     }
 
-    // Delete Modal
     let pendingDelete = null;
     function askDelete(type, id) {
       pendingDelete = { type, id };
@@ -1583,7 +1608,6 @@
       modal.classList.remove("flex");
     }
 
-    // Month Jump Modal
     let mjTarget = "home";
     function openMonthJump(target) {
       mjTarget = target;
@@ -1684,7 +1708,6 @@
       renderAll();
     };
 
-    // Quota Leave Submit
     document.getElementById("quota-add-row-btn").onclick = () => {
       state.quotaDraftDates.push(todayStr);
       renderQuotaScreen();
@@ -1706,7 +1729,6 @@
       showToast("Leave added & synced!");
     };
 
-    // Comp Duty Add & Claim
     document.getElementById("add-duty-date-btn").onclick = () => openDatePicker("add-duty", state.addDutyDate);
     document.getElementById("add-duty-validity-select").onchange = renderCompScreens;
     document.getElementById("add-duty-clear-btn").onclick = () => {
@@ -1761,7 +1783,6 @@
       showToast("Compensatory leave claimed!");
     };
 
-    // OT Add & Time Picker
     document.getElementById("ot-add-date-btn").onclick = () => openDatePicker("ot-add", state.otAddDate);
     document.getElementById("ot-from-time-btn").onclick = () => openTimePicker("from");
     document.getElementById("ot-to-time-btn").onclick = () => openTimePicker("to");
@@ -1799,7 +1820,6 @@
       showToast(`${fullHours} OT hrs saved!`);
     };
 
-    // Delete Confirm
     document.getElementById("delete-confirm-btn").onclick = async () => {
       if (!pendingDelete) return;
       const { type, id } = pendingDelete;
