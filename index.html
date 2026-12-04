@@ -30,7 +30,15 @@
       askDelete: function() {},
       closeDeleteModal: function() {},
       closeMonthJump: function() {},
-      applyMonthJump: function() {}
+      applyMonthJump: function() {},
+      setValidityRule: function() {},
+      openCreditDrawer: function() {},
+      closeCreditDrawer: function() {},
+      selectCreditOption: function() {},
+      openQuotaFilterDrawer: function() {},
+      closeQuotaFilterDrawer: function() {},
+      setQuotaYearFilter: function() {},
+      setQuotaMonthFilter: function() {}
     };
 
     tailwind.config = {
@@ -400,10 +408,11 @@
         <section class="glass-card rounded-2xl p-3.5 space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-[14px] font-bold text-on-surface">Leave Summary</h2>
-            <div class="flex items-center gap-1.5">
-              <select id="quota-filter-year" class="bg-surface-container-lowest border border-white/10 rounded-lg px-2 py-1 text-[11px] font-semibold text-on-surface outline-none"></select>
-              <select id="quota-filter-month" class="bg-surface-container-lowest border border-white/10 rounded-lg px-2 py-1 text-[11px] font-semibold text-on-surface outline-none"></select>
-            </div>
+            <button onclick="window.APP.openQuotaFilterDrawer()" type="button" class="inline-flex items-center gap-1.5 bg-surface-container-lowest border border-white/10 hover:border-secondary/40 rounded-full px-3 py-1 text-[11px] font-semibold text-secondary active:scale-95 transition-all">
+              <span class="material-symbols-outlined text-[14px]">filter_list</span>
+              <span id="quota-filter-label">2026 • Dec</span>
+              <span class="material-symbols-outlined text-[14px]">expand_more</span>
+            </button>
           </div>
 
           <div id="quota-logs-list" class="space-y-2">
@@ -480,7 +489,10 @@
 
           <div class="space-y-1">
             <label class="text-[11px] text-on-surface-variant font-medium">Select Valid Duty Credit</label>
-            <select id="comp-claim-credit-select" class="w-full h-10 px-3 rounded-xl bg-surface-container-lowest border border-white/10 text-[12px] text-on-surface outline-none"></select>
+            <button id="comp-claim-credit-btn" onclick="window.APP.openCreditDrawer()" type="button" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-surface-container-lowest border border-white/10 hover:border-primary/40 flex items-center justify-between gap-2 text-left transition-all active:scale-[0.99]">
+              <div id="comp-claim-credit-display" class="min-w-0 flex-1 text-[12px] text-on-surface-variant truncate">No valid duty credits available</div>
+              <span class="material-symbols-outlined text-primary text-[18px] shrink-0">expand_more</span>
+            </button>
           </div>
 
           <button id="comp-claim-submit-btn" type="button" class="w-full h-11 rounded-full bg-gradient-to-r from-primary-container to-primary text-white font-bold text-[13px] flex items-center justify-center gap-1.5 shadow-lg active:scale-[0.98] transition-all">
@@ -610,13 +622,26 @@
             <input id="add-duty-desc-input" type="text" placeholder="e.g., Extra weekend work / Holiday duty" class="w-full h-11 px-3 rounded-xl bg-surface-container-lowest border border-white/10 text-[13px] text-on-surface outline-none focus:border-primary">
           </div>
 
-          <!-- Validity Rule: Strictly 14 Days or 365 Days (Year-end Dec 31 Cap) -->
-          <div class="space-y-1">
-            <label class="text-[11px] text-on-surface-variant font-semibold">Validity Rule (14 Days / 365 Days)</label>
-            <select id="add-duty-validity-select" class="w-full h-11 px-3 rounded-xl bg-surface-container-lowest border border-white/10 text-[13px] font-semibold text-on-surface outline-none focus:border-secondary">
-              <option value="14">14 Days Valid (From Duty Date)</option>
-              <option value="365">365 Days Valid (Expires Dec 31 of Duty Year)</option>
-            </select>
+          <!-- Eye-Catching 2-Card Validity Rule Selector (Replaces native Android select) -->
+          <div class="space-y-1.5">
+            <label class="text-[11px] text-on-surface-variant font-semibold block">Validity Policy (Tap to Select)</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="validity-btn-14" onclick="window.APP.setValidityRule(14)" type="button" class="p-3 rounded-xl bg-secondary/15 border-2 border-secondary text-left transition-all active:scale-95">
+                <div class="flex items-center justify-between">
+                  <span class="font-display text-[18px] font-extrabold text-secondary leading-none">14 Days</span>
+                  <span id="validity-check-14" class="material-symbols-outlined text-[18px] text-secondary">check_circle</span>
+                </div>
+                <span class="text-[10px] text-on-surface-variant font-medium block mt-1.5 leading-tight">Valid 14 days from duty date</span>
+              </button>
+
+              <button id="validity-btn-365" onclick="window.APP.setValidityRule(365)" type="button" class="p-3 rounded-xl bg-surface-container-lowest border border-white/10 text-left transition-all active:scale-95">
+                <div class="flex items-center justify-between">
+                  <span class="font-display text-[18px] font-extrabold text-on-surface leading-none">365 Days</span>
+                  <span id="validity-check-365" class="material-symbols-outlined text-[18px] text-on-surface-variant/40">radio_button_unchecked</span>
+                </div>
+                <span class="text-[10px] text-on-surface-variant font-medium block mt-1.5 leading-tight">Valid until Dec 31 of duty year</span>
+              </button>
+            </div>
           </div>
 
           <!-- Calculated Expiry Date -->
@@ -646,16 +671,21 @@
     <!-- 6. CALENDAR SCHEDULE SCREEN                -->
     <!-- ========================================== -->
     <section id="screen-calendar" class="screen-view flex-col w-full relative">
-      <header class="sticky top-0 w-full z-40 bg-[#0f131c]/90 backdrop-blur-xl border-b border-white/10">
+      <header class="sticky top-0 w-full z-40 bg-[#0f131c]/95 backdrop-blur-xl border-b border-white/10 shadow-md">
         <div class="h-14 px-4 flex items-center justify-between">
-          <h1 class="text-[16px] font-bold text-on-surface">Calendar Schedule</h1>
-          <div class="flex items-center gap-1">
-            <button id="cal-prev-btn" type="button" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface">
-              <span class="material-symbols-outlined text-[17px]">chevron_left</span>
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-secondary/15 border border-secondary/30 flex items-center justify-center text-secondary">
+              <span class="material-symbols-outlined text-[18px]">calendar_month</span>
+            </div>
+            <h1 class="text-[15px] font-bold text-on-surface">Calendar</h1>
+          </div>
+          <div class="inline-flex items-center gap-1 bg-surface-container-low border border-white/10 rounded-full p-1">
+            <button id="cal-prev-btn" type="button" class="w-7 h-7 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface active:scale-90 transition-all">
+              <span class="material-symbols-outlined text-[16px]">chevron_left</span>
             </button>
-            <span id="cal-month-title" class="text-[13px] font-bold text-secondary px-2">December 2026</span>
-            <button id="cal-next-btn" type="button" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface">
-              <span class="material-symbols-outlined text-[17px]">chevron_right</span>
+            <span id="cal-month-title" class="text-[12px] font-bold text-secondary px-2 min-w-[112px] text-center">December 2026</span>
+            <button id="cal-next-btn" type="button" class="w-7 h-7 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface active:scale-90 transition-all">
+              <span class="material-symbols-outlined text-[16px]">chevron_right</span>
             </button>
           </div>
         </div>
@@ -941,17 +971,56 @@
     </div>
   </div>
 
-  <!-- 4. Month & Year Quick Jump Modal -->
+  <!-- 4. Month & Year Quick Jump Modal (Custom Mobile Pill Grid) -->
   <div id="modal-month-jump" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-    <div class="w-full max-w-[320px] rounded-2xl bg-surface-container-high border border-white/15 p-4 space-y-3 shadow-2xl">
+    <div class="w-full max-w-[330px] rounded-[24px] bg-[#161D2C] border border-white/15 p-4 space-y-3.5 shadow-2xl">
       <div class="flex items-center justify-between">
         <h3 class="text-[15px] font-bold text-on-surface">Select Year & Month</h3>
-        <button onclick="window.APP.closeMonthJump()" type="button" class="w-7 h-7 rounded-full bg-surface-container flex items-center justify-center">
+        <button onclick="window.APP.closeMonthJump()" type="button" class="w-7 h-7 rounded-full bg-surface-container-high flex items-center justify-center">
           <span class="material-symbols-outlined text-[16px]">close</span>
         </button>
       </div>
-      <select id="mj-year-select" class="w-full h-10 px-3 rounded-xl bg-surface-container-lowest border border-white/10 text-[13px] font-bold text-secondary outline-none"></select>
+      <div id="mj-years-row" class="grid grid-cols-3 gap-1.5"></div>
       <div id="mj-months-grid" class="grid grid-cols-3 gap-1.5"></div>
+    </div>
+  </div>
+
+  <!-- 5. Custom Duty Credit Bottom-Sheet Drawer (Replaces native select) -->
+  <div id="modal-credit-drawer" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-[440px] rounded-t-[28px] sm:rounded-[24px] bg-[#161D2C] border-t sm:border border-white/15 p-4 pb-6 space-y-3 shadow-2xl max-h-[75vh] flex flex-col">
+      <div class="w-10 h-1 rounded-full bg-white/20 mx-auto sm:hidden"></div>
+      <div class="flex items-center justify-between pb-1 border-b border-white/10">
+        <div>
+          <h3 class="text-[15px] font-bold text-on-surface">Select Valid Duty Credit</h3>
+          <p class="text-[11px] text-on-surface-variant">Sorted by earliest expiry date first</p>
+        </div>
+        <button onclick="window.APP.closeCreditDrawer()" type="button" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface">
+          <span class="material-symbols-outlined text-[17px]">close</span>
+        </button>
+      </div>
+      <div id="credit-drawer-list" class="space-y-2 overflow-y-auto no-scrollbar pr-0.5"></div>
+    </div>
+  </div>
+
+  <!-- 6. Quota Filter Bottom-Sheet Drawer (Replaces native selects) -->
+  <div id="modal-quota-filter" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-[440px] rounded-t-[28px] sm:rounded-[24px] bg-[#161D2C] border-t sm:border border-white/15 p-4 pb-6 space-y-3.5 shadow-2xl">
+      <div class="w-10 h-1 rounded-full bg-white/20 mx-auto sm:hidden"></div>
+      <div class="flex items-center justify-between">
+        <h3 class="text-[15px] font-bold text-on-surface">Filter Leave History</h3>
+        <button onclick="window.APP.closeQuotaFilterDrawer()" type="button" class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface">
+          <span class="material-symbols-outlined text-[17px]">close</span>
+        </button>
+      </div>
+      <div class="space-y-1.5">
+        <span class="text-[10px] uppercase tracking-wider font-bold text-on-surface-variant">Year</span>
+        <div id="qf-years-grid" class="grid grid-cols-4 gap-1.5"></div>
+      </div>
+      <div class="space-y-1.5">
+        <span class="text-[10px] uppercase tracking-wider font-bold text-on-surface-variant">Month</span>
+        <div id="qf-months-grid" class="grid grid-cols-4 gap-1.5"></div>
+      </div>
+      <button onclick="window.APP.closeQuotaFilterDrawer()" type="button" class="w-full h-10 rounded-full bg-secondary text-on-secondary font-bold text-[12px]">Done</button>
     </div>
   </div>
 
@@ -1002,9 +1071,13 @@
       calSelectedDate: todayStr,
       compTab: "AVAILABLE",
       compYearFilter: String(now.getFullYear()),
+      quotaFilterYear: String(now.getFullYear()),
+      quotaFilterMonth: String(now.getMonth() + 1).padStart(2, "0"),
       quotaDraftDates: [todayStr],
       claimDate: todayStr,
+      selectedCreditId: "",
       addDutyDate: todayStr,
+      addDutyValidity: 14,
       otAddDate: todayStr,
       otFromHour: 17,
       otFromMin: 0,
@@ -1277,17 +1350,13 @@
         </div>
       `).join("");
 
-      const yearSel = document.getElementById("quota-filter-year");
-      const monthSel = document.getElementById("quota-filter-month");
-      if (!yearSel.options.length) {
-        yearSel.innerHTML = `<option value="ALL">All Years</option>` + [curYear - 1, curYear, curYear + 1].map(y => `<option value="${y}" ${y === curYear ? "selected" : ""}>${y}</option>`).join("");
-        monthSel.innerHTML = `<option value="ALL">All Months</option>` + SHORT_MONTHS.map((m, i) => `<option value="${String(i + 1).padStart(2, "0")}" ${i === now.getMonth() ? "selected" : ""}>${m}</option>`).join("");
-        yearSel.onchange = renderQuotaScreen;
-        monthSel.onchange = renderQuotaScreen;
-      }
+      const fy = state.quotaFilterYear;
+      const fm = state.quotaFilterMonth;
+      const yText = fy === "ALL" ? "All Years" : fy;
+      const mText = fm === "ALL" ? "All Months" : SHORT_MONTHS[Number(fm) - 1];
+      const filterLbl = document.getElementById("quota-filter-label");
+      if (filterLbl) filterLbl.textContent = `${yText} • ${mText}`;
 
-      const fy = yearSel.value;
-      const fm = monthSel.value;
       const filtered = state.data.leaves
         .filter(l => l.category === cat)
         .filter(l => fy === "ALL" || l.date.startsWith(fy))
@@ -1335,10 +1404,29 @@
 
       const sortedAvail = [...avail].sort((a, b) => getDaysLeft(a.expiryDate) - getDaysLeft(b.expiryDate));
 
-      const creditSel = document.getElementById("comp-claim-credit-select");
-      creditSel.innerHTML = sortedAvail.length
-        ? sortedAvail.map(c => `<option value="${c.id}">${c.dutyDate} — ${c.description} (${getDaysLeft(c.expiryDate)}d left)</option>`).join("")
-        : `<option value="">No valid duty credits available</option>`;
+      // Keep selectedCreditId valid or auto-select most urgent credit
+      if (!sortedAvail.some(c => c.id === state.selectedCreditId)) {
+        state.selectedCreditId = sortedAvail.length ? sortedAvail[0].id : "";
+      }
+      const chosenCredit = sortedAvail.find(c => c.id === state.selectedCreditId);
+      const creditDisplayEl = document.getElementById("comp-claim-credit-display");
+      if (creditDisplayEl) {
+        if (chosenCredit) {
+          const dLeft = Math.max(0, getDaysLeft(chosenCredit.expiryDate));
+          const urg = getUrgencyStyle(dLeft);
+          creditDisplayEl.innerHTML = `
+            <div class="flex items-center justify-between gap-2 w-full">
+              <div class="min-w-0 truncate">
+                <span class="font-mono font-bold text-secondary">${chosenCredit.dutyDate}</span>
+                <span class="text-on-surface font-medium ml-1.5">${chosenCredit.description}</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full border font-mono text-[10px] font-bold shrink-0 ${urg.badge}">${dLeft}d left</span>
+            </div>
+          `;
+        } else {
+          creditDisplayEl.innerHTML = `<span class="text-on-surface-variant">No valid duty credits available</span>`;
+        }
+      }
 
       const yearLabelEl = document.getElementById("comp-year-label-btn");
       if (yearLabelEl) {
@@ -1441,7 +1529,37 @@
       }).join("") : `<p class="text-center text-[12px] text-on-surface-variant py-4">No active compensatory leaves.</p>`;
 
       document.getElementById("add-duty-date-display").textContent = state.addDutyDate;
-      const valDays = document.getElementById("add-duty-validity-select").value;
+      const valDays = state.addDutyValidity;
+
+      // Update 2-Card Validity Rule Selector Visuals
+      const btn14 = document.getElementById("validity-btn-14");
+      const btn365 = document.getElementById("validity-btn-365");
+      const chk14 = document.getElementById("validity-check-14");
+      const chk365 = document.getElementById("validity-check-365");
+      if (btn14 && btn365) {
+        if (valDays === 14) {
+          btn14.className = "p-3 rounded-xl bg-secondary/15 border-2 border-secondary text-left transition-all active:scale-95 shadow-md";
+          btn14.querySelector("span").className = "font-display text-[18px] font-extrabold text-secondary leading-none";
+          chk14.textContent = "check_circle";
+          chk14.className = "material-symbols-outlined text-[18px] text-secondary";
+
+          btn365.className = "p-3 rounded-xl bg-surface-container-lowest border border-white/10 text-left transition-all active:scale-95";
+          btn365.querySelector("span").className = "font-display text-[18px] font-extrabold text-on-surface leading-none";
+          chk365.textContent = "radio_button_unchecked";
+          chk365.className = "material-symbols-outlined text-[18px] text-on-surface-variant/40";
+        } else {
+          btn365.className = "p-3 rounded-xl bg-primary/15 border-2 border-primary text-left transition-all active:scale-95 shadow-md";
+          btn365.querySelector("span").className = "font-display text-[18px] font-extrabold text-primary leading-none";
+          chk365.textContent = "check_circle";
+          chk365.className = "material-symbols-outlined text-[18px] text-primary";
+
+          btn14.className = "p-3 rounded-xl bg-surface-container-lowest border border-white/10 text-left transition-all active:scale-95";
+          btn14.querySelector("span").className = "font-display text-[18px] font-extrabold text-on-surface leading-none";
+          chk14.textContent = "radio_button_unchecked";
+          chk14.className = "material-symbols-outlined text-[18px] text-on-surface-variant/40";
+        }
+      }
+
       const expDate = computeExpiryDate(state.addDutyDate, valDays);
       const remDays = Math.max(0, getDaysLeft(expDate));
       document.getElementById("add-duty-expiry-display").textContent = expDate;
@@ -1647,21 +1765,89 @@
     }
 
     let mjTarget = "home";
+    let mjSelectedYear = now.getFullYear();
     function openMonthJump(target) {
       mjTarget = target;
-      const curY = target === "home" ? state.homeYear : state.otYear;
+      mjSelectedYear = target === "home" ? state.homeYear : state.otYear;
       const curM = target === "home" ? state.homeMonth : state.otMonth;
-      const ySel = document.getElementById("mj-year-select");
-      ySel.innerHTML = [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map(y => `<option value="${y}" ${y === curY ? "selected" : ""}>${y}</option>`).join("");
-      document.getElementById("mj-months-grid").innerHTML = SHORT_MONTHS.map((m, idx) => `
-        <button onclick="window.APP.applyMonthJump(${idx})" type="button" class="py-2 rounded-xl text-[12px] font-bold ${idx === curM ? "bg-secondary text-on-secondary" : "bg-surface-container-lowest text-on-surface"}">${m}</button>
-      `).join("");
+      renderMonthJumpContent(curM);
       const modal = document.getElementById("modal-month-jump");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
     }
+    function renderMonthJumpContent(curM) {
+      const years = [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1];
+      document.getElementById("mj-years-row").innerHTML = years.map(y => `
+        <button onclick="window.APP.selectMjYear(${y})" type="button" class="py-2 rounded-xl font-mono text-[12px] font-bold transition-all ${y === mjSelectedYear ? "bg-primary text-on-primary shadow-md" : "bg-surface-container-lowest text-on-surface-variant border border-white/10"}">${y}</button>
+      `).join("");
+      document.getElementById("mj-months-grid").innerHTML = SHORT_MONTHS.map((m, idx) => `
+        <button onclick="window.APP.applyMonthJump(${idx})" type="button" class="py-2.5 rounded-xl text-[12px] font-bold transition-all ${idx === curM ? "bg-secondary text-on-secondary shadow-md" : "bg-surface-container-lowest text-on-surface hover:bg-surface-container-high"}">${m}</button>
+      `).join("");
+    }
     function closeMonthJump() {
       const modal = document.getElementById("modal-month-jump");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    // Custom Duty Credit Bottom-Sheet Drawer
+    function openCreditDrawer() {
+      refreshCompStatuses();
+      const sortedAvail = state.data.compCredits
+        .filter(c => c.status === "AVAILABLE")
+        .sort((a, b) => getDaysLeft(a.expiryDate) - getDaysLeft(b.expiryDate));
+
+      const listEl = document.getElementById("credit-drawer-list");
+      listEl.innerHTML = sortedAvail.length ? sortedAvail.map(c => {
+        const left = Math.max(0, getDaysLeft(c.expiryDate));
+        const urg = getUrgencyStyle(left);
+        const isSelected = c.id === state.selectedCreditId;
+        return `
+          <button onclick="window.APP.selectCreditOption('${c.id}')" type="button" class="w-full p-3 rounded-2xl border text-left flex items-center justify-between gap-2.5 transition-all active:scale-[0.98] ${isSelected ? "bg-primary/15 border-primary" : "bg-surface-container-lowest border-white/10"}">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-[12px] font-bold text-secondary">${c.dutyDate}</span>
+                <span class="text-[10px] text-on-surface-variant">Exp: ${c.expiryDate}</span>
+              </div>
+              <p class="text-[13px] font-semibold text-on-surface truncate mt-0.5">${c.description}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="px-2.5 py-1 rounded-full border font-mono text-[10px] font-bold ${urg.badge}">${left}d left</span>
+              <span class="material-symbols-outlined text-[20px] ${isSelected ? "text-primary" : "text-on-surface-variant/40"}">${isSelected ? "check_circle" : "radio_button_unchecked"}</span>
+            </div>
+          </button>
+        `;
+      }).join("") : `<p class="text-center text-[12px] text-on-surface-variant py-6">No valid duty credits available. Add duty first.</p>`;
+
+      const modal = document.getElementById("modal-credit-drawer");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+    function closeCreditDrawer() {
+      const modal = document.getElementById("modal-credit-drawer");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    // Custom Quota Filter Drawer
+    function openQuotaFilterDrawer() {
+      const curY = now.getFullYear();
+      const years = ["ALL", String(curY - 1), String(curY), String(curY + 1)];
+      document.getElementById("qf-years-grid").innerHTML = years.map(y => `
+        <button onclick="window.APP.setQuotaYearFilter('${y}')" type="button" class="py-2 rounded-xl text-[11px] font-bold ${state.quotaFilterYear === y ? "bg-secondary text-on-secondary" : "bg-surface-container-lowest text-on-surface border border-white/10"}">${y === "ALL" ? "All" : y}</button>
+      `).join("");
+
+      const months = [{ v: "ALL", l: "All" }, ...SHORT_MONTHS.map((m, i) => ({ v: String(i + 1).padStart(2, "0"), l: m }))];
+      document.getElementById("qf-months-grid").innerHTML = months.map(m => `
+        <button onclick="window.APP.setQuotaMonthFilter('${m.v}')" type="button" class="py-2 rounded-xl text-[11px] font-bold ${state.quotaFilterMonth === m.v ? "bg-primary text-on-primary" : "bg-surface-container-lowest text-on-surface border border-white/10"}">${m.l}</button>
+      `).join("");
+
+      const modal = document.getElementById("modal-quota-filter");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+    function closeQuotaFilterDrawer() {
+      const modal = document.getElementById("modal-quota-filter");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
     }
@@ -1684,12 +1870,39 @@
       askDelete,
       closeDeleteModal,
       closeMonthJump,
+      selectMjYear: (y) => {
+        mjSelectedYear = y;
+        const curM = mjTarget === "home" ? state.homeMonth : state.otMonth;
+        renderMonthJumpContent(curM);
+      },
       applyMonthJump: (mIdx) => {
-        const yVal = Number(document.getElementById("mj-year-select").value);
-        if (mjTarget === "home") { state.homeYear = yVal; state.homeMonth = mIdx; }
-        else { state.otYear = yVal; state.otMonth = mIdx; }
+        if (mjTarget === "home") { state.homeYear = mjSelectedYear; state.homeMonth = mIdx; }
+        else { state.otYear = mjSelectedYear; state.otMonth = mIdx; }
         closeMonthJump();
         renderAll();
+      },
+      setValidityRule: (days) => {
+        state.addDutyValidity = Number(days);
+        renderCompScreens();
+      },
+      openCreditDrawer,
+      closeCreditDrawer,
+      selectCreditOption: (id) => {
+        state.selectedCreditId = id;
+        closeCreditDrawer();
+        renderCompScreens();
+      },
+      openQuotaFilterDrawer,
+      closeQuotaFilterDrawer,
+      setQuotaYearFilter: (y) => {
+        state.quotaFilterYear = y;
+        openQuotaFilterDrawer();
+        renderQuotaScreen();
+      },
+      setQuotaMonthFilter: (m) => {
+        state.quotaFilterMonth = m;
+        openQuotaFilterDrawer();
+        renderQuotaScreen();
       }
     };
 
@@ -1776,15 +1989,15 @@
     };
 
     document.getElementById("add-duty-date-btn").onclick = () => openDatePicker("add-duty", state.addDutyDate);
-    document.getElementById("add-duty-validity-select").onchange = renderCompScreens;
     document.getElementById("add-duty-clear-btn").onclick = () => {
       document.getElementById("add-duty-desc-input").value = "";
       state.addDutyDate = todayStr;
+      state.addDutyValidity = 14;
       renderCompScreens();
     };
     document.getElementById("add-duty-submit-btn").onclick = async () => {
       const desc = document.getElementById("add-duty-desc-input").value.trim() || "Extra weekend duty";
-      const valDays = Number(document.getElementById("add-duty-validity-select").value);
+      const valDays = state.addDutyValidity;
       const exp = computeExpiryDate(state.addDutyDate, valDays);
       state.data.compCredits.push({
         id: `cc_${Date.now()}`,
@@ -1816,7 +2029,7 @@
       renderCompScreens();
     };
     document.getElementById("comp-claim-submit-btn").onclick = async () => {
-      const creditId = document.getElementById("comp-claim-credit-select").value;
+      const creditId = state.selectedCreditId;
       if (!creditId) {
         showToast("No valid duty credit selected");
         return;
