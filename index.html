@@ -1126,12 +1126,33 @@
     }
 
     function refreshCompStatuses() {
+      // 1. Reconcile compCredits status against actual comp leaves in state.data.leaves
+      const usedCreditIds = new Set(
+        state.data.leaves.filter(l => l.category === "comp" && l.creditId).map(l => l.creditId)
+      );
+
       state.data.compCredits.forEach(c => {
-        if (c.status !== "USED") {
+        if (usedCreditIds.has(c.id)) {
+          c.status = "USED";
+          const linkedLeave = state.data.leaves.find(l => l.category === "comp" && l.creditId === c.id);
+          if (linkedLeave) c.usedDate = linkedLeave.date;
+        } else {
+          delete c.usedDate;
           const left = getDaysLeft(c.expiryDate);
           c.status = left < 0 ? "EXPIRED" : "AVAILABLE";
         }
       });
+
+      // 2. Clean up any orphaned comp leaves whose parent duty credit was deleted
+      const validCreditIds = new Set(state.data.compCredits.map(c => c.id));
+      const beforeLen = state.data.leaves.length;
+      state.data.leaves = state.data.leaves.filter(l => {
+        if (l.category !== "comp") return true;
+        return l.creditId && validCreditIds.has(l.creditId);
+      });
+      if (state.data.leaves.length !== beforeLen) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); } catch (e) {}
+      }
     }
 
     // Local & Cloud Sync Engine
@@ -1479,7 +1500,7 @@
             const badgeHtml = c.status === "AVAILABLE"
               ? `<span class="px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold ${urg.badge}">${String(left).padStart(2, "0")}d left</span>`
               : c.status === "USED"
-                ? `<span class="px-2 py-0.5 rounded-full bg-secondary/15 text-secondary text-[10px] font-bold">Used</span>`
+                ? `<span class="px-2 py-0.5 rounded-full bg-secondary/15 text-secondary text-[10px] font-bold">Used${c.usedDate ? ` • ${c.usedDate.slice(5)}` : ""}</span>`
                 : `<span class="px-2 py-0.5 rounded-full bg-error/15 text-error text-[10px] font-bold">Expired</span>`;
 
             return `
@@ -1487,7 +1508,7 @@
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-2">
                     <span class="font-mono text-[11px] font-bold text-secondary">${c.dutyDate}</span>
-                    <span class="text-[10px] text-on-surface-variant">Exp: ${c.expiryDate}</span>
+                    <span class="text-[10px] text-on-surface-variant">${c.status === "USED" && c.usedDate ? `Claimed: ${c.usedDate}` : `Exp: ${c.expiryDate}`}</span>
                   </div>
                   <p class="text-[12px] font-semibold text-on-surface truncate mt-0.5">${c.description}</p>
                 </div>
@@ -2029,14 +2050,27 @@
       renderCompScreens();
     };
     document.getElementById("comp-claim-submit-btn").onclick = async () => {
+      refreshCompStatuses();
       const creditId = state.selectedCreditId;
       if (!creditId) {
         showToast("No valid duty credit selected");
         return;
       }
-      const credit = state.data.compCredits.find(c => c.id === creditId);
-      if (credit) credit.status = "USED";
+      const credit = state.data.compCredits.find(c => c.id === creditId && c.status === "AVAILABLE");
+      if (!credit) {
+        showToast("Selected duty credit is no longer available");
+        renderAll();
+        return;
+      }
+      // Prevent claiming leave on a date that already has a recorded leave
+      if (state.data.leaves.some(l => l.date === state.claimDate)) {
+        showToast(`Leave already exists on ${state.claimDate}`);
+        return;
+      }
+      credit.status = "USED";
+      credit.usedDate = state.claimDate;
       state.data.leaves.push({ id: `lv_${Date.now()}`, category: "comp", date: state.claimDate, days: 1, creditId });
+      state.selectedCreditId = "";
       await persistData();
       renderAll();
       showToast("Compensatory leave claimed!");
@@ -2091,6 +2125,8 @@
         state.data.leaves = state.data.leaves.filter(l => l.id !== id);
       } else if (type === "comp") {
         state.data.compCredits = state.data.compCredits.filter(c => c.id !== id);
+        // Also remove any linked compensatory leave record so Dashboard Graph & Calendar stay 100% synced
+        state.data.leaves = state.data.leaves.filter(l => !(l.category === "comp" && l.creditId === id));
       } else if (type === "ot") {
         state.data.otLogs = state.data.otLogs.filter(o => o.id !== id);
       }
