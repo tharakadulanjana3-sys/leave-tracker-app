@@ -1412,25 +1412,30 @@
 
     function renderCompScreens() {
       refreshCompStatuses();
-      const avail = state.data.compCredits.filter(c => c.status === "AVAILABLE");
-      const used = state.data.compCredits.filter(c => c.status === "USED");
-      const expired = state.data.compCredits.filter(c => c.status === "EXPIRED");
+      const allAvail = state.data.compCredits.filter(c => c.status === "AVAILABLE");
 
-      document.getElementById("comp-remaining-days").textContent = String(avail.length).padStart(2, "0");
-      document.getElementById("comp-active-hero-num").textContent = String(avail.length).padStart(2, "0");
+      // Filter credits by the selected year (< 2026 > / < 2027 >) so tab counts always match the displayed list
+      const yearScopedCredits = state.compYearFilter === "ALL"
+        ? state.data.compCredits
+        : state.data.compCredits.filter(c => c.dutyDate.startsWith(state.compYearFilter));
+
+      const avail = yearScopedCredits.filter(c => c.status === "AVAILABLE");
+      const used = yearScopedCredits.filter(c => c.status === "USED");
+      const expired = yearScopedCredits.filter(c => c.status === "EXPIRED");
+
+      document.getElementById("comp-remaining-days").textContent = String(allAvail.length).padStart(2, "0");
+      document.getElementById("comp-active-hero-num").textContent = String(allAvail.length).padStart(2, "0");
       document.getElementById("comp-count-available").textContent = avail.length;
       document.getElementById("comp-count-used").textContent = used.length;
       document.getElementById("comp-count-expired").textContent = expired.length;
       document.getElementById("comp-claim-date-display").textContent = state.claimDate;
 
-      const sortedAvail = [...avail].sort((a, b) => getDaysLeft(a.expiryDate) - getDaysLeft(b.expiryDate));
-
-      // Keep selectedCreditId valid or auto-select most urgent credit
+      const sortedAvail = [...allAvail].sort((a, b) => getDaysLeft(a.expiryDate) - getDaysLeft(b.expiryDate));
+      const creditDisplayEl = document.getElementById("comp-claim-credit-display");
       if (!sortedAvail.some(c => c.id === state.selectedCreditId)) {
         state.selectedCreditId = sortedAvail.length ? sortedAvail[0].id : "";
       }
       const chosenCredit = sortedAvail.find(c => c.id === state.selectedCreditId);
-      const creditDisplayEl = document.getElementById("comp-claim-credit-display");
       if (creditDisplayEl) {
         if (chosenCredit) {
           const dLeft = Math.max(0, getDaysLeft(chosenCredit.expiryDate));
